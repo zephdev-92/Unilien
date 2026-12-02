@@ -20,6 +20,7 @@ export {
   searchEmployeeByEmail as searchAuxiliaryByEmail,
   createEmployeeAccount,
   sendEmployeeInvitation,
+  hasActiveContract,
 } from '@/services/contractService'
 
 // Type complet pour un auxiliaire avec son profil et contrat
