@@ -18,10 +18,12 @@ import {
 // ─── Mocks ──────────────────────────────────────────────────────────
 
 const mockFrom = vi.fn()
+const mockRpc = vi.fn()
 
 vi.mock('@/lib/supabase/client', () => ({
   supabase: {
     from: (...args: unknown[]) => mockFrom(...args),
+    rpc: (...args: unknown[]) => mockRpc(...args),
   },
 }))
 
@@ -717,10 +719,10 @@ describe('getCaregiversForEmployer', () => {
 
 describe('searchCaregiverByEmail', () => {
   it('retourne le profil aidant trouvé par email', async () => {
-    const chain = mockSupabaseQuery({
+    mockRpc.mockReturnValue({ maybeSingle: vi.fn().mockResolvedValue({
       data: { id: 'profile-1', first_name: 'Marie', last_name: 'Dupont', email: 'marie@example.com' },
       error: null,
-    })
+    }) })
 
     const result = await searchCaregiverByEmail('MARIE@Example.com ')
 
@@ -730,12 +732,11 @@ describe('searchCaregiverByEmail', () => {
       lastName: 'Dupont',
       email: 'marie@example.com',
     })
-    expect(chain.eq).toHaveBeenCalledWith('email', 'marie@example.com')
-    expect(chain.eq).toHaveBeenCalledWith('role', 'caregiver')
+    expect(mockRpc).toHaveBeenCalledWith('find_profile_by_email', { p_email: 'marie@example.com', p_role: 'caregiver' })
   })
 
   it('retourne null si aucun résultat', async () => {
-    mockSupabaseQuery({ data: null, error: null })
+    mockRpc.mockReturnValue({ maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) })
 
     const result = await searchCaregiverByEmail('inconnu@example.com')
 
@@ -743,7 +744,7 @@ describe('searchCaregiverByEmail', () => {
   })
 
   it('retourne null en cas d\'erreur', async () => {
-    mockSupabaseQuery({ data: null, error: { message: 'error' } })
+    mockRpc.mockReturnValue({ maybeSingle: vi.fn().mockResolvedValue({ data: null, error: { message: 'error' } }) })
 
     const result = await searchCaregiverByEmail('test@example.com')
 
@@ -760,11 +761,9 @@ describe('addCaregiverToEmployer', () => {
 
   it('ajoute un aidant et envoie une notification', async () => {
     // Appel 1: vérifier existant → from('caregivers') → maybeSingle → null
-    // Appel 2: vérifier profil → from('profiles') → single → { role: 'caregiver' }
-    // Appel 3: insert → from('caregivers')
+    // Appel 2: insert → from('caregivers')
     mockSupabaseQuerySequence([
       { data: null, error: null },
-      { data: { role: 'caregiver' }, error: null },
       { data: null, error: null },
     ])
     mockGetProfileName.mockResolvedValue('Famille Martin')
@@ -784,32 +783,9 @@ describe('addCaregiverToEmployer', () => {
     ).rejects.toThrow('Cet aidant est déjà lié à votre compte.')
   })
 
-  it('lance une erreur si le profil n\'existe pas', async () => {
-    mockSupabaseQuerySequence([
-      { data: null, error: null },
-      { data: null, error: { message: 'not found' } },
-    ])
-
-    await expect(
-      addCaregiverToEmployer(EMPLOYER_ID, PROFILE_ID, { permissions })
-    ).rejects.toThrow('Profil utilisateur non trouvé.')
-  })
-
-  it('lance une erreur si l\'utilisateur n\'est pas un aidant', async () => {
-    mockSupabaseQuerySequence([
-      { data: null, error: null },
-      { data: { role: 'employer' }, error: null },
-    ])
-
-    await expect(
-      addCaregiverToEmployer(EMPLOYER_ID, PROFILE_ID, { permissions })
-    ).rejects.toThrow('Cet utilisateur n\'est pas enregistré comme aidant.')
-  })
-
   it('lance une erreur si l\'insertion échoue', async () => {
     mockSupabaseQuerySequence([
       { data: null, error: null },
-      { data: { role: 'caregiver' }, error: null },
       { data: null, error: { message: 'Insert failed' } },
     ])
 
@@ -822,7 +798,6 @@ describe('addCaregiverToEmployer', () => {
     const chains: Array<Record<string, ReturnType<typeof vi.fn>>> = []
     const results = [
       { data: null, error: null },
-      { data: { role: 'caregiver' }, error: null },
       { data: null, error: null },
     ]
     results.forEach((result) => {
@@ -845,7 +820,7 @@ describe('addCaregiverToEmployer', () => {
       permissionsLocked: true,
     })
 
-    expect(chains[2].insert).toHaveBeenCalledWith(expect.objectContaining({
+    expect(chains[1].insert).toHaveBeenCalledWith(expect.objectContaining({
       legal_status: 'tutor',
       permissions_locked: true,
     }))

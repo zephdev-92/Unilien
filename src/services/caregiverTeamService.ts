@@ -74,12 +74,10 @@ export async function getCaregiversForEmployer(
 export async function searchCaregiverByEmail(
   email: string
 ): Promise<{ profileId: string; firstName: string; lastName: string; email: string } | null> {
+  // RPC : la RLS profiles ne laisse plus lire les comptes hors équipe (mig 003)
   const { data, error } = await supabase
-    .from('profiles')
-    .select('id, first_name, last_name, email, role')
-    .eq('email', email.toLowerCase().trim())
-    .eq('role', 'caregiver')
-    .maybeSingle()
+    .rpc('find_profile_by_email', { p_email: email.toLowerCase().trim(), p_role: 'caregiver' })
+    .maybeSingle<{ id: string; first_name: string; last_name: string; email: string }>()
 
   if (error) {
     logger.error('Erreur recherche aidant:', error)
@@ -165,20 +163,8 @@ export async function addCaregiverToEmployer(
     throw new Error('Cet aidant est déjà lié à votre compte.')
   }
 
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', caregiverProfileId)
-    .single()
-
-  if (profileError || !profile) {
-    throw new Error('Profil utilisateur non trouvé.')
-  }
-
-  if (profile.role !== 'caregiver') {
-    throw new Error("Cet utilisateur n'est pas enregistré comme aidant.")
-  }
-
+  // Le rôle 'caregiver' est garanti par searchCaregiverByEmail (seule source de caregiverProfileId) :
+  // un profil hors équipe n'est plus lisible ici depuis la mig 003.
   const { error } = await supabase
     .from('caregivers')
     .insert({
