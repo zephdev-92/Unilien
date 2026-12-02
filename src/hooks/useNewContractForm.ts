@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { format } from 'date-fns'
 import { logger } from '@/lib/logger'
-import { createContract, searchAuxiliaryByEmail, createEmployeeAccount } from '@/services/auxiliaryService'
+import { createContract, searchAuxiliaryByEmail, createEmployeeAccount, hasActiveContract } from '@/services/auxiliaryService'
 import {
   calculateAcquiredFromMonths,
   calculateDefaultMonthsWorked,
@@ -133,6 +133,11 @@ export function useNewContractForm({ employerId, onSuccess }: UseNewContractForm
         )
         newEmployeeForm.setValue('email', data.email)
         setShowNewEmployeeForm(true)
+        return
+      }
+
+      if (await hasActiveContract(employerId, employee.id)) {
+        setSearchError(`${employee.firstName} ${employee.lastName} fait déjà partie de votre équipe (contrat actif).`)
         return
       }
 
