@@ -431,12 +431,10 @@ export async function resumeContract(contractId: string): Promise<void> {
 export async function searchEmployeeByEmail(
   email: string
 ): Promise<{ id: string; firstName: string; lastName: string } | null> {
+  // RPC : la RLS profiles ne laisse plus lire les comptes hors équipe (mig 003)
   const { data, error } = await supabase
-    .from('profiles')
-    .select('id, first_name, last_name, role')
-    .eq('email', email.toLowerCase().trim())
-    .eq('role', 'employee')
-    .maybeSingle()
+    .rpc('find_profile_by_email', { p_email: email.toLowerCase().trim(), p_role: 'employee' })
+    .maybeSingle<{ id: string; first_name: string; last_name: string }>()
 
   if (error || !data) {
     return null

@@ -21,6 +21,7 @@ const mockEq = vi.fn()
 const mockOrder = vi.fn()
 const mockSingle = vi.fn()
 const mockMaybeSingle = vi.fn()
+const mockRpc = vi.fn(() => ({ maybeSingle: mockMaybeSingle }))
 
 vi.mock('@/lib/supabase/client', () => ({
   supabase: {
@@ -29,6 +30,7 @@ vi.mock('@/lib/supabase/client', () => ({
       insert: mockInsert,
       update: mockUpdate,
     })),
+    rpc: (...args: unknown[]) => mockRpc(...(args as [])),
   },
 }))
 
@@ -746,8 +748,7 @@ describe('contractService', () => {
 
       await searchEmployeeByEmail('  Test@Example.COM  ')
 
-      // Le mock a été appelé avec l'email normalisé
-      expect(mockEq).toHaveBeenCalled()
+      expect(mockRpc).toHaveBeenCalledWith('find_profile_by_email', { p_email: 'test@example.com', p_role: 'employee' })
     })
 
     it('devrait retourner null en cas d\'erreur', async () => {
