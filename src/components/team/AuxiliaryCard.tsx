@@ -78,7 +78,14 @@ export function AuxiliaryCard({ auxiliary, onClick }: AuxiliaryCardProps) {
           />
           {auxiliary.avatarUrl && <Avatar.Image src={auxiliary.avatarUrl} />}
         </Avatar.Root>
-        <StatusPill status={auxiliary.contractStatus} isOnLeave={auxiliary.isOnLeave} />
+        <Flex direction="column" align="flex-end" gap={1}>
+          <StatusPill status={auxiliary.contractStatus} isOnLeave={auxiliary.isOnLeave} />
+          {auxiliary.accountPending && (
+            <Box fontSize="xs" fontWeight={600} px="10px" py="3px" borderRadius="full" bg="brand.subtle" color="brand.700">
+              Non inscrit
+            </Box>
+          )}
+        </Flex>
       </Flex>
 
       {/* Card body */}

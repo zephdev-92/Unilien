@@ -15,6 +15,7 @@ export function mapProfileFromDb(data: ProfileDbRow, emailOverride?: string): Pr
     phone: data.phone || undefined,
     avatarUrl: resolveAvatarUrl(data.avatar_url),
     accessibilitySettings: data.accessibility_settings || {},
+    accountPending: data.account_pending || undefined,
     createdAt: new Date(data.created_at),
     updatedAt: new Date(data.updated_at),
   }

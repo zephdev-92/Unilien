@@ -448,16 +448,8 @@ export async function searchEmployeeByEmail(
   }
 }
 
-/**
- * Invite un nouvel auxiliaire par email via Edge Function.
- * Crée le compte, envoie le mail d'invitation, retourne l'ID utilisateur.
- */
-export async function inviteEmployeeByEmail(
-  email: string,
-  firstName: string,
-  lastName: string,
-  employerId: string,
-): Promise<{ userId: string }> {
+/** Appelle l'Edge Function `invite-employee` et remonte son message d'erreur */
+async function invokeInviteEmployee<T>(body: Record<string, unknown>): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession()
 
   if (!session?.access_token) {
@@ -465,28 +457,52 @@ export async function inviteEmployeeByEmail(
   }
 
   const response = await supabase.functions.invoke('invite-employee', {
-    body: { email, firstName, lastName, employerId },
+    body,
     headers: { Authorization: `Bearer ${session.access_token}` },
   })
 
-  if (response.error) {
-    // Try to extract the real error from the response
-    const errorData = response.data as { error?: string } | null
-    const message = errorData?.error || response.error.message || "Erreur lors de l'invitation"
-    throw new Error(message)
+  const result = response.data as (T & { error?: string }) | null
+  if (response.error || !result || result.error) {
+    throw new Error(result?.error || response.error?.message || "Erreur lors de l'invitation")
   }
+  return result
+}
 
-  const result = response.data as { success?: boolean; userId?: string; error?: string }
-
-  if (result.error) {
-    throw new Error(result.error)
-  }
-
+/**
+ * Crée le compte d'un auxiliaire (email et/ou téléphone) via Edge Function.
+ * Avec `sendInvite` et un email, l'invitation part tout de suite ; sinon le
+ * compte reste en attente mais l'auxiliaire peut déjà être planifié.
+ */
+export async function createEmployeeAccount(params: {
+  employerId: string
+  firstName: string
+  lastName: string
+  email?: string
+  phone?: string
+  sendInvite: boolean
+}): Promise<{ userId: string; invited: boolean }> {
+  const result = await invokeInviteEmployee<{ userId?: string; invited?: boolean }>({
+    action: 'create',
+    ...params,
+  })
   if (!result.userId) {
     throw new Error("Erreur inattendue: aucun identifiant utilisateur retourné")
   }
+  return { userId: result.userId, invited: !!result.invited }
+}
 
-  return { userId: result.userId }
+/**
+ * Invite un auxiliaire déjà créé mais jamais connecté : par email, ou en
+ * renvoyant un lien d'invitation que l'employeur partage lui-même.
+ */
+export async function sendEmployeeInvitation(params: {
+  employerId: string
+  employeeId: string
+  delivery: 'email' | 'link'
+  email?: string
+}): Promise<{ link?: string }> {
+  const result = await invokeInviteEmployee<{ link?: string }>({ action: 'invite', ...params })
+  return { link: result.link }
 }
 
 /**

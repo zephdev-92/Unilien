@@ -159,11 +159,15 @@ serve(async (req) => {
 
       const { data: recipient, error: rcpErr } = await admin
         .from('profiles')
-        .select('email, first_name, last_name')
+        .select('email, first_name, last_name, account_pending')
         .eq('id', body.recipientId)
         .single()
       if (rcpErr || !recipient?.email) {
         return fail('Recipient email not found', 404, corsHeaders)
+      }
+      // Salarié ajouté par l'employeur mais pas encore inscrit : aucun email applicatif
+      if (recipient.account_pending) {
+        return fail('Recipient account not activated', 409, corsHeaders)
       }
 
       const employer = Array.isArray(contract.employer) ? contract.employer[0] : contract.employer
@@ -212,11 +216,15 @@ serve(async (req) => {
 
       const { data: recipient, error: rcpErr } = await admin
         .from('profiles')
-        .select('email, first_name, last_name')
+        .select('email, first_name, last_name, account_pending')
         .eq('id', body.recipientId)
         .single()
       if (rcpErr || !recipient?.email) {
         return fail('Recipient email not found', 404, corsHeaders)
+      }
+      // Salarié ajouté par l'employeur mais pas encore inscrit : aucun email applicatif
+      if (recipient.account_pending) {
+        return fail('Recipient account not activated', 409, corsHeaders)
       }
 
       const sender = Array.isArray(message.sender) ? message.sender[0] : message.sender

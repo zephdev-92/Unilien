@@ -18,7 +18,8 @@ export {
   suspendContract,
   resumeContract,
   searchEmployeeByEmail as searchAuxiliaryByEmail,
-  inviteEmployeeByEmail,
+  createEmployeeAccount,
+  sendEmployeeInvitation,
 } from '@/services/contractService'
 
 // Type complet pour un auxiliaire avec son profil et contrat
@@ -50,6 +51,7 @@ export interface AuxiliarySummary {
   contractEndDate?: Date
   contractId: string
   isOnLeave?: boolean
+  accountPending?: boolean  // ajouté sans compte, pas encore connecté
 }
 
 /**
@@ -78,7 +80,8 @@ export async function getAuxiliariesForEmployer(
           last_name,
           email,
           phone,
-          avatar_url
+          avatar_url,
+          account_pending
         )
       )
     `)
@@ -120,7 +123,8 @@ export async function getActiveAuxiliariesForEmployer(
           last_name,
           email,
           phone,
-          avatar_url
+          avatar_url,
+          account_pending
         )
       )
     `)
@@ -224,6 +228,7 @@ function mapAuxiliaryFromDb(data: ContractWithEmployeeDbRow): AuxiliarySummary {
     contractStartDate: new Date(data.start_date),
     contractEndDate: data.end_date ? new Date(data.end_date) : undefined,
     contractId: data.id,
+    accountPending: profile?.account_pending || undefined,
   }
 }
 

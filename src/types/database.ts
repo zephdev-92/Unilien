@@ -18,6 +18,7 @@ export interface ProfileDbRow {
   phone: string | null
   avatar_url: string | null
   accessibility_settings: AccessibilitySettings | null
+  account_pending?: boolean
   created_at: string
   updated_at: string
 }
@@ -131,8 +132,10 @@ export interface ContractWithEmployeeDbRow extends ContractDbRow {
       id?: string
       first_name?: string
       last_name?: string
+      email?: string
       phone?: string
       avatar_url?: string
+      account_pending?: boolean
     }
   }
 }

@@ -5,6 +5,25 @@ export const searchSchema = z.object({
   email: z.string().email('Adresse email invalide'),
 })
 
+/** Auxiliaire ajouté par l'employeur : email OU téléphone suffit pour le planifier */
+export const newEmployeeSchema = z
+  .object({
+    firstName: z.string().trim().min(1, 'Le prénom est obligatoire'),
+    lastName: z.string().trim().min(1, 'Le nom est obligatoire'),
+    email: z.union([z.literal(''), z.string().trim().email('Adresse email invalide')]),
+    phone: z.union([
+      z.literal(''),
+      z.string().trim().transform((v) => v.replace(/[\s.-]/g, '')).pipe(
+        z.string().regex(/^(\+33|0)[1-9][0-9]{8}$/, 'Numéro invalide (ex : 06 12 34 56 78)'),
+      ),
+    ]),
+    sendInvite: z.boolean(),
+  })
+  .refine((d) => d.email !== '' || d.phone !== '', {
+    message: 'Renseignez au moins un email ou un téléphone',
+    path: ['phone'],
+  })
+
 export const contractSchema = z
   .object({
     contractType: z.enum(['CDI', 'CDD']),
@@ -64,4 +83,6 @@ export const contractSchema = z
   )
 
 export type SearchFormData = z.infer<typeof searchSchema>
+export type NewEmployeeFormInput = z.input<typeof newEmployeeSchema>
+export type NewEmployeeFormData = z.output<typeof newEmployeeSchema>
 export type ContractFormData = z.infer<typeof contractSchema>

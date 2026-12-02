@@ -6,7 +6,7 @@ import {
   Flex,
   Text,
   Steps,
-  Input,
+  Checkbox,
 } from '@chakra-ui/react'
 import { format, addMonths } from 'date-fns'
 import { AccessibleInput, AccessibleSelect, AccessibleButton } from '@/components/ui'
@@ -35,17 +35,14 @@ export function NewContractModal({
     isSubmitting,
     searchError,
     submitError,
-    showInviteForm,
-    isInviting,
-    inviteSuccess,
-    inviteError,
-    inviteFirstName,
-    setInviteFirstName,
-    inviteLastName,
-    setInviteLastName,
-    searchedEmail,
-    onInvite,
+    showNewEmployeeForm,
+    openNewEmployeeForm,
+    isCreatingEmployee,
+    createdEmployee,
+    createEmployeeError,
+    onCreateEmployee,
     searchForm,
+    newEmployeeForm,
     contractForm,
     watchContractType,
     isRetroactive,
@@ -124,7 +121,7 @@ export function NewContractModal({
                         {...searchForm.register('email')}
                       />
 
-                      {searchError && !showInviteForm && (
+                      {searchError && !showNewEmployeeForm && (
                         <Box p={4} bg="orange.50" borderRadius="10px">
                           <Text color="orange.700">{searchError}</Text>
                         </Box>
@@ -143,107 +140,117 @@ export function NewContractModal({
                     </Stack>
                   </form>
 
-                  {/* Invitation form — shown when no account found */}
-                  {showInviteForm && !inviteSuccess && (
+                  {!showNewEmployeeForm && !createdEmployee && (
+                    <AccessibleButton variant="ghost" size="sm" alignSelf="center" onClick={openNewEmployeeForm}>
+                      Il n'a pas encore de compte ? Ajouter sans l'inviter
+                    </AccessibleButton>
+                  )}
+
+                  {/* Ajout d'un auxiliaire sans compte — invitation facultative */}
+                  {showNewEmployeeForm && !createdEmployee && (
                     <Box
+                      as="form"
                       p={5}
                       bg="brand.subtle"
                       borderRadius="12px"
                       borderWidth="1px"
                       borderColor="brand.200"
+                      onSubmit={newEmployeeForm.handleSubmit(onCreateEmployee)}
                     >
-                      <Flex align="center" gap={2} mb={3}>
-                        <Box color="brand.600" flexShrink={0}>
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="18" height="18">
-                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                            <polyline points="22,6 12,13 2,6" />
-                          </svg>
-                        </Box>
-                        <Text fontWeight="semibold" color="brand.700">
-                          Inviter par email
-                        </Text>
-                      </Flex>
+                      <Text fontWeight="semibold" color="brand.700" mb={1}>
+                        Nouvel auxiliaire
+                      </Text>
                       <Text fontSize="sm" color="brand.700" mb={4}>
-                        Aucun compte trouve pour <strong>{searchedEmail}</strong>.
-                        Renseignez le nom de l'auxiliaire pour lui envoyer une invitation.
-                        Il recevra un email pour creer son mot de passe.
+                        Vous pourrez le planifier tout de suite. Il n'accèdera à Unilien qu'une fois invité.
                       </Text>
 
                       <Stack gap={3}>
                         <Flex gap={3}>
                           <Box flex={1}>
-                            <Text fontSize="sm" fontWeight="medium" mb={1}>
-                              Prenom *
-                            </Text>
-                            <Input
-                              placeholder="Prenom"
-                              aria-label="Prénom"
-                              value={inviteFirstName}
-                              onChange={(e) => setInviteFirstName(e.target.value)}
-                              size="sm"
-                              autoComplete="given-name"
+                            <AccessibleInput
+                              label="Prénom"
+                              required
+                              autoComplete="off"
+                              error={newEmployeeForm.formState.errors.firstName?.message}
+                              {...newEmployeeForm.register('firstName')}
                             />
                           </Box>
                           <Box flex={1}>
-                            <Text fontSize="sm" fontWeight="medium" mb={1}>
-                              Nom *
-                            </Text>
-                            <Input
-                              placeholder="Nom"
-                              aria-label="Nom de famille"
-                              value={inviteLastName}
-                              onChange={(e) => setInviteLastName(e.target.value)}
-                              size="sm"
-                              autoComplete="family-name"
+                            <AccessibleInput
+                              label="Nom"
+                              required
+                              autoComplete="off"
+                              error={newEmployeeForm.formState.errors.lastName?.message}
+                              {...newEmployeeForm.register('lastName')}
                             />
                           </Box>
                         </Flex>
+                        <AccessibleInput
+                          label="Email"
+                          type="email"
+                          placeholder="auxiliaire@email.com"
+                          error={newEmployeeForm.formState.errors.email?.message}
+                          {...newEmployeeForm.register('email')}
+                        />
+                        <AccessibleInput
+                          label="Téléphone"
+                          type="tel"
+                          placeholder="06 12 34 56 78"
+                          helperText="Email ou téléphone : au moins l'un des deux"
+                          error={newEmployeeForm.formState.errors.phone?.message}
+                          {...newEmployeeForm.register('phone')}
+                        />
 
-                        {inviteError && (
-                          <Box p={3} bg="red.50" borderRadius="10px">
-                            <Text fontSize="sm" color="red.700">{inviteError}</Text>
+                        {newEmployeeForm.watch('email') && (
+                          <Checkbox.Root
+                            checked={newEmployeeForm.watch('sendInvite')}
+                            onCheckedChange={(e) => newEmployeeForm.setValue('sendInvite', !!e.checked)}
+                          >
+                            <Checkbox.HiddenInput />
+                            <Checkbox.Control />
+                            <Checkbox.Label fontSize="sm">
+                              Envoyer l'invitation par email maintenant
+                            </Checkbox.Label>
+                          </Checkbox.Root>
+                        )}
+
+                        {createEmployeeError && (
+                          <Box p={3} bg="red.50" borderRadius="10px" role="alert">
+                            <Text fontSize="sm" color="red.700">{createEmployeeError}</Text>
                           </Box>
                         )}
 
                         <AccessibleButton
+                          type="submit"
                           colorPalette="brand"
                           size="sm"
-                          onClick={onInvite}
-                          loading={isInviting}
-                          loadingText="Envoi..."
-                          disabled={!inviteFirstName.trim() || !inviteLastName.trim()}
+                          loading={isCreatingEmployee}
+                          loadingText="Ajout..."
                         >
-                          Envoyer l'invitation
+                          {newEmployeeForm.watch('email') && newEmployeeForm.watch('sendInvite')
+                            ? "Ajouter et envoyer l'invitation"
+                            : "Ajouter l'auxiliaire"}
                         </AccessibleButton>
                       </Stack>
                     </Box>
                   )}
 
-                  {/* Invitation success */}
-                  {inviteSuccess && foundEmployee && (
+                  {createdEmployee && foundEmployee && (
                     <Box
                       p={5}
                       bg="accent.subtle"
                       borderRadius="12px"
                       borderWidth="1px"
                       borderColor="green.200"
+                      role="status"
                     >
-                      <Flex align="center" gap={2} mb={2}>
-                        <Box color="green.600" flexShrink={0}>
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="18" height="18">
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                        </Box>
-                        <Text fontWeight="semibold" color="green.800">
-                          Invitation envoyee
-                        </Text>
-                      </Flex>
-                      <Text fontSize="sm" color="green.700" mb={3}>
-                        Un email a ete envoye a <strong>{searchedEmail}</strong>.
-                        {foundEmployee.firstName} {foundEmployee.lastName} pourra creer son mot de passe et acceder a Unilien.
+                      <Text fontWeight="semibold" color="green.800" mb={2}>
+                        {foundEmployee.firstName} {foundEmployee.lastName} a été ajouté
                       </Text>
                       <Text fontSize="sm" color="green.700" mb={4}>
-                        Vous pouvez maintenant creer le contrat.
+                        {createdEmployee.invited
+                          ? <>Une invitation a été envoyée à <strong>{createdEmployee.email}</strong>.</>
+                          : <>Aucune invitation envoyée : vous pourrez l'inviter plus tard depuis sa fiche dans l'équipe.</>}
                       </Text>
                       <AccessibleButton
                         colorPalette="green"
@@ -265,7 +272,7 @@ export function NewContractModal({
                       <Flex justify="space-between" align="center">
                         <Box>
                           <Text fontWeight="semibold" color="green.700">
-                            Auxiliaire {inviteSuccess ? 'invite' : 'trouve'}
+                            Auxiliaire {createdEmployee ? 'ajouté' : 'trouvé'}
                           </Text>
                           <Text fontSize="lg" color="green.800">
                             {foundEmployee.firstName} {foundEmployee.lastName}
@@ -378,7 +385,7 @@ export function NewContractModal({
                   variant="ghost"
                   color="brand.500"
                   onClick={handleClose}
-                  disabled={isSearching || isSubmitting || isInviting}
+                  disabled={isSearching || isSubmitting || isCreatingEmployee}
                 >
                   Annuler
                 </AccessibleButton>
