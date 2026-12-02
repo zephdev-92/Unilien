@@ -40,3 +40,19 @@ export function getPchElementRate(pchType: PchType): number {
 export function calcEnveloppePch(pchMonthlyHours: number, pchType: PchType): number {
   return pchMonthlyHours * getPchElementRate(pchType)
 }
+
+/** Heures allouÃ©es pour un dispositif (un plan PCH peut en combiner plusieurs) */
+export interface PchAllocation {
+  type: PchType
+  hours: number
+}
+
+/** Total des heures allouÃ©es tous dispositifs confondus */
+export function totalPchHours(allocations: PchAllocation[]): number {
+  return allocations.reduce((sum, a) => sum + a.hours, 0)
+}
+
+/** Enveloppe PCH mensuelle (â¬) = somme des heures Ã tarif de chaque dispositif */
+export function calcEnveloppePchTotale(allocations: PchAllocation[]): number {
+  return allocations.reduce((sum, a) => sum + calcEnveloppePch(a.hours, a.type), 0)
+}

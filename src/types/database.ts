@@ -57,7 +57,7 @@ export interface EmployerDbRow {
   cesu_number: string | null
   pch_beneficiary: boolean | null
   pch_monthly_amount: number | null
-  pch_type: string | null
+  pch_allocations: Array<{ type: string; hours: number }> | null
   pch_monthly_hours: number | null
   emergency_contacts: Array<{ name: string; phone: string; relationship: string }> | null
 }

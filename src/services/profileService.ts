@@ -3,7 +3,8 @@ import { resolveAvatarUrl } from '@/lib/supabase/avatars'
 import { logger } from '@/lib/logger'
 import { sanitizeText, sanitizeFileExtension } from '@/lib/sanitize'
 import { logAudit } from '@/services/auditService'
-import type { Profile, Employer, Employee, PchType } from '@/types'
+import type { Profile, Employer, Employee, PchAllocation } from '@/types'
+import { PCH_TARIFFS_2026, totalPchHours } from '@/lib/pch/pchTariffs'
 import type { ProfileDbRow } from '@/types/database'
 import { mapProfileFromDb } from '@/lib/mappers'
 
@@ -238,7 +239,7 @@ export async function getEmployer(profileId: string): Promise<Employer | null> {
   // Données générales (accessibles aux employés/aidants via RLS)
   const { data, error } = await supabase
     .from('employers')
-    .select('profile_id, address, cesu_number, pch_beneficiary, pch_monthly_amount, pch_type, pch_monthly_hours, emergency_contacts')
+    .select('profile_id, address, cesu_number, pch_beneficiary, pch_monthly_amount, pch_allocations, pch_monthly_hours, emergency_contacts')
     .eq('profile_id', profileId)
     .maybeSingle()
 
@@ -275,10 +276,21 @@ export async function getEmployer(profileId: string): Promise<Employer | null> {
     cesuNumber: data.cesu_number || undefined,
     pchBeneficiary: data.pch_beneficiary ?? false,
     pchMonthlyAmount: data.pch_monthly_amount || undefined,
-    pchType: (data.pch_type as PchType) || undefined,
+    pchAllocations: sanitizePchAllocations(data.pch_allocations),
     pchMonthlyHours: data.pch_monthly_hours || undefined,
     emergencyContacts: (data.emergency_contacts || []) as Employer['emergencyContacts'],
   }
+}
+
+/** Garde uniquement les dispositifs connus avec un nombre d'heures valide (0–744 h/mois) */
+function sanitizePchAllocations(raw: unknown): PchAllocation[] {
+  if (!Array.isArray(raw)) return []
+  return raw.filter(
+    (a): a is PchAllocation =>
+      !!a && typeof a === 'object' &&
+      a.type in PCH_TARIFFS_2026 &&
+      Number.isFinite(a.hours) && a.hours >= 0 && a.hours <= 744,
+  ).map(({ type, hours }) => ({ type, hours }))
 }
 
 const VALID_HANDICAP_TYPES = ['moteur', 'visuel', 'auditif', 'cognitif', 'psychique', 'polyhandicap', 'maladie_invalidante', 'autre']
@@ -291,6 +303,8 @@ export async function upsertEmployer(profileId: string, data: Partial<Employer>)
     country: data.address.country || 'France',
   } : {}
 
+  const pchAllocations = sanitizePchAllocations(data.pchAllocations)
+
   // Données générales (table employers)
   const payload = {
     profile_id: profileId,
@@ -298,8 +312,8 @@ export async function upsertEmployer(profileId: string, data: Partial<Employer>)
     cesu_number: data.cesuNumber ? sanitizeText(data.cesuNumber) : null,
     pch_beneficiary: data.pchBeneficiary ?? false,
     pch_monthly_amount: Number.isFinite(data.pchMonthlyAmount) ? data.pchMonthlyAmount : null,
-    pch_type: data.pchType || null,
-    pch_monthly_hours: Number.isFinite(data.pchMonthlyHours) ? data.pchMonthlyHours : null,
+    pch_allocations: pchAllocations,
+    pch_monthly_hours: pchAllocations.length ? totalPchHours(pchAllocations) : null,
     emergency_contacts: data.emergencyContacts || [],
   }
 

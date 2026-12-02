@@ -1,7 +1,7 @@
 // Types de base pour Unilien
 
-import { PCH_TARIFFS_2026, type PchType } from '@/lib/pch/pchTariffs'
-export type { PchType }
+import { PCH_TARIFFS_2026, type PchType, type PchAllocation } from '@/lib/pch/pchTariffs'
+export type { PchType, PchAllocation }
 
 // Rôles utilisateur
 export type UserRole = 'employer' | 'employee' | 'caregiver'
@@ -40,8 +40,8 @@ export interface Employer {
   cesuNumber?: string
   pchBeneficiary: boolean
   pchMonthlyAmount?: number
-  pchType?: PchType         // Type de dispositif PCH
-  pchMonthlyHours?: number  // Heures allouées par le plan de compensation (h/mois)
+  pchAllocations?: PchAllocation[]  // Heures allouées par dispositif PCH (plusieurs possibles)
+  pchMonthlyHours?: number  // Total des heures allouées (h/mois), dérivé de pchAllocations
   emergencyContacts: EmergencyContact[]
 }
 

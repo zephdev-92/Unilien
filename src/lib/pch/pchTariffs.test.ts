@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import {
   getPchElementRate,
   calcEnveloppePch,
+  calcEnveloppePchTotale,
+  totalPchHours,
   PCH_TARIFFS_2026,
   PCH_TYPE_LABELS,
   type PchType,
@@ -96,6 +98,23 @@ describe('pchTariffs', () => {
     it('calcule l\'enveloppe pour aidantFamilial (100h)', () => {
       // 100h × 4,96 = 496
       expect(calcEnveloppePch(100, 'aidantFamilial')).toBeCloseTo(496, 2)
+    })
+  })
+
+  describe('plusieurs dispositifs', () => {
+    const allocations = [
+      { type: 'emploiDirect' as const, hours: 500 },
+      { type: 'aidantFamilial' as const, hours: 100 },
+    ]
+
+    it('additionne les heures', () => {
+      expect(totalPchHours(allocations)).toBe(600)
+      expect(totalPchHours([])).toBe(0)
+    })
+
+    it('additionne les enveloppes au tarif de chaque dispositif', () => {
+      // 500h × 20,04 + 100h × 4,96 = 10 020 + 496 = 10 516
+      expect(calcEnveloppePchTotale(allocations)).toBeCloseTo(10516, 2)
     })
   })
 })

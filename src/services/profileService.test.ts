@@ -307,7 +307,7 @@ describe('profileService', () => {
         cesu_number: '12345',
         pch_beneficiary: true,
         pch_monthly_amount: 1500,
-        pch_type: null,
+        pch_allocations: null,
         pch_monthly_hours: null,
         emergency_contacts: [{ name: 'Contact 1', phone: '0612345678', relationship: 'Famille' }],
       }
@@ -322,7 +322,7 @@ describe('profileService', () => {
       expect(result?.emergencyContacts).toHaveLength(1)
     })
 
-    it('devrait mapper pch_type et pch_monthly_hours', async () => {
+    it('devrait mapper pch_allocations et pch_monthly_hours', async () => {
       const mockEmployerData = {
         profile_id: 'profile-123',
         address: {},
@@ -332,7 +332,11 @@ describe('profileService', () => {
         cesu_number: null,
         pch_beneficiary: true,
         pch_monthly_amount: 1500,
-        pch_type: 'emploiDirect',
+        pch_allocations: [
+          { type: 'emploiDirect', hours: 50 },
+          { type: 'aidantFamilial', hours: 10 },
+          { type: 'inconnu', hours: 5 },
+        ],
         pch_monthly_hours: 60,
         emergency_contacts: [],
       }
@@ -340,11 +344,15 @@ describe('profileService', () => {
 
       const result = await getEmployer('profile-123')
 
-      expect(result?.pchType).toBe('emploiDirect')
+      // le type inconnu est écarté
+      expect(result?.pchAllocations).toEqual([
+        { type: 'emploiDirect', hours: 50 },
+        { type: 'aidantFamilial', hours: 10 },
+      ])
       expect(result?.pchMonthlyHours).toBe(60)
     })
 
-    it('devrait retourner pchType et pchMonthlyHours undefined si absents', async () => {
+    it('devrait retourner aucune allocation et pchMonthlyHours undefined si absents', async () => {
       const mockEmployerData = {
         profile_id: 'profile-123',
         address: {},
@@ -354,7 +362,7 @@ describe('profileService', () => {
         cesu_number: null,
         pch_beneficiary: false,
         pch_monthly_amount: null,
-        pch_type: null,
+        pch_allocations: null,
         pch_monthly_hours: null,
         emergency_contacts: null,
       }
@@ -362,7 +370,7 @@ describe('profileService', () => {
 
       const result = await getEmployer('profile-123')
 
-      expect(result?.pchType).toBeUndefined()
+      expect(result?.pchAllocations).toEqual([])
       expect(result?.pchMonthlyHours).toBeUndefined()
     })
 
@@ -395,7 +403,7 @@ describe('profileService', () => {
         cesu_number: null,
         pch_beneficiary: false,
         pch_monthly_amount: null,
-        pch_type: null,
+        pch_allocations: null,
         pch_monthly_hours: null,
         emergency_contacts: null,
       }
@@ -423,32 +431,37 @@ describe('profileService', () => {
       ).resolves.not.toThrow()
     })
 
-    it('devrait inclure pch_type et pch_monthly_hours dans le payload', async () => {
+    it('devrait inclure pch_allocations et le total pch_monthly_hours dans le payload', async () => {
       mockUpsert.mockResolvedValue({ error: null })
 
       await upsertEmployer('profile-123', {
         pchBeneficiary: true,
-        pchType: 'emploiDirect',
-        pchMonthlyHours: 60,
+        pchAllocations: [
+          { type: 'emploiDirect', hours: 50 },
+          { type: 'mandataire', hours: 10 },
+        ],
       })
 
       expect(mockUpsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          pch_type: 'emploiDirect',
+          pch_allocations: [
+            { type: 'emploiDirect', hours: 50 },
+            { type: 'mandataire', hours: 10 },
+          ],
           pch_monthly_hours: 60,
         }),
         expect.anything()
       )
     })
 
-    it('devrait envoyer pch_type=null si pchType absent', async () => {
+    it('devrait envoyer une liste vide si aucun dispositif', async () => {
       mockUpsert.mockResolvedValue({ error: null })
 
       await upsertEmployer('profile-123', { pchBeneficiary: false })
 
       expect(mockUpsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          pch_type: null,
+          pch_allocations: [],
           pch_monthly_hours: null,
         }),
         expect.anything()

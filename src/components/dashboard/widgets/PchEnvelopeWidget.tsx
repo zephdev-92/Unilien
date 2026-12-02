@@ -2,7 +2,7 @@
  * Widget Enveloppe PCH — Dashboard Employeur
  * Affiche la consommation PCH du mois en cours vs l'enveloppe allouée.
  * Formule :
- *   Enveloppe = pchMonthlyHours × tarif(pchType)
+ *   Enveloppe = Σ heures × tarif, pour chaque dispositif PCH
  *   Consommé  = monthlyCost (brut × 1.42 — charges incluses)
  *   Reste à charge = max(0, Consommé - Enveloppe)
  */
@@ -11,8 +11,8 @@ import { useState, useEffect } from 'react'
 import { Box, Stack, SimpleGrid, Flex, Text, Skeleton, Progress } from '@chakra-ui/react'
 import { getEmployer } from '@/services/profileService'
 import { getEmployerStats, getEmployerBudgetForecast } from '@/services/statsService'
-import { calcEnveloppePch, getPchElementRate, PCH_TYPE_LABELS } from '@/lib/pch/pchTariffs'
-import type { PchType } from '@/lib/pch/pchTariffs'
+import { calcEnveloppePchTotale, PCH_TYPE_LABELS } from '@/lib/pch/pchTariffs'
+import type { PchAllocation } from '@/lib/pch/pchTariffs'
 import { logger } from '@/lib/logger'
 
 interface PchEnvelopeWidgetProps {
@@ -21,8 +21,7 @@ interface PchEnvelopeWidgetProps {
 
 export function PchEnvelopeWidget({ employerId }: PchEnvelopeWidgetProps) {
   const [data, setData] = useState<{
-    pchType: PchType
-    pchMonthlyHours: number
+    pchAllocations: PchAllocation[]
     envelopePch: number
     consumed: number
     resteACharge: number
@@ -52,21 +51,19 @@ export function PchEnvelopeWidget({ employerId }: PchEnvelopeWidgetProps) {
 
         if (
           !employer?.pchBeneficiary ||
-          !employer.pchType ||
-          !employer.pchMonthlyHours
+          !employer.pchAllocations?.length
         ) {
           setNotConfigured(true)
           return
         }
 
-        const envelopePch = calcEnveloppePch(employer.pchMonthlyHours, employer.pchType)
+        const envelopePch = calcEnveloppePchTotale(employer.pchAllocations)
         const consumed = stats.monthlyCost
         const resteACharge = Math.max(0, consumed - envelopePch)
         const ratio = envelopePch > 0 ? Math.min(consumed / envelopePch, 1) : 0
 
         setData({
-          pchType: employer.pchType,
-          pchMonthlyHours: employer.pchMonthlyHours,
+          pchAllocations: employer.pchAllocations,
           envelopePch,
           consumed,
           resteACharge,
@@ -105,11 +102,10 @@ export function PchEnvelopeWidget({ employerId }: PchEnvelopeWidgetProps) {
     return null
   }
 
-  const { pchType, pchMonthlyHours, envelopePch, consumed, resteACharge, ratio, completedHours, plannedHours, projectedHours } = data
+  const { pchAllocations, envelopePch, consumed, resteACharge, ratio, completedHours, plannedHours, projectedHours } = data
   const ratioPercent = Math.round(ratio * 100)
   const isWarning = ratio >= 0.9
   const isOver = consumed > envelopePch
-  const tarif = getPchElementRate(pchType)
 
   const progressColor = isOver ? 'red' : 'green'
 
@@ -134,7 +130,7 @@ export function PchEnvelopeWidget({ employerId }: PchEnvelopeWidgetProps) {
             Enveloppe PCH — {capitalMonth}
           </Text>
           <Text fontSize="xs" color="text.muted">
-            {PCH_TYPE_LABELS[pchType]} · {pchMonthlyHours}h/mois · Tarif {tarif.toFixed(2).replace('.', ',')} €/h
+            {pchAllocations.map((a) => `${PCH_TYPE_LABELS[a.type]} · ${a.hours}h/mois`).join(' + ')}
           </Text>
         </Box>
         {isOver && (
@@ -223,7 +219,7 @@ export function PchEnvelopeWidget({ employerId }: PchEnvelopeWidgetProps) {
         </SimpleGrid>
 
         <Text fontSize="xs" color="text.muted">
-          Tarif PCH {tarif.toFixed(2).replace('.', ',')} €/h · Charges ~42% incluses
+          Tarifs PCH en vigueur · Charges ~42% incluses
         </Text>
       </Box>
     </Box>
