@@ -22,6 +22,7 @@ import {
 } from '@/services/profileService'
 import { getCaregiver } from '@/services/caregiverService'
 import { logger } from '@/lib/logger'
+import { PCH_TYPE_LABELS } from '@/lib/pch/pchTariffs'
 import type { Profile, Employer, Employee, Caregiver } from '@/types'
 
 const ROLE_LABELS: Record<string, string> = {
@@ -350,7 +351,7 @@ function EmployerSituationView({ employer, isLoading }: { employer: Employer | n
                 rows={[
                   { label: 'Montant mensuel', value: employer.pchMonthlyAmount ? `${employer.pchMonthlyAmount} €` : undefined },
                   { label: 'Heures allouées', value: employer.pchMonthlyHours ? `${employer.pchMonthlyHours}h / mois` : undefined },
-                  { label: 'Type dispositif', value: employer.pchType || undefined },
+                  { label: 'Dispositifs', value: employer.pchAllocations?.length ? employer.pchAllocations.map((a) => `${PCH_TYPE_LABELS[a.type]} (${a.hours}h)`).join(', ') : undefined },
                 ]}
               />
             )}

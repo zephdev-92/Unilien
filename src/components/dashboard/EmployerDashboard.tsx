@@ -170,7 +170,7 @@ export function EmployerDashboard({ profile }: EmployerDashboardProps) {
           </GridItem>
 
           {/* PCH — col gauche */}
-          {employer?.pchBeneficiary && employer.pchType && employer.pchMonthlyHours && (
+          {employer?.pchBeneficiary && !!employer.pchAllocations?.length && (
             <GridItem order={{ base: 6, lg: 5 }} minW={0}>
               <PchEnvelopeWidget employerId={profile.id} />
             </GridItem>

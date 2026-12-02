@@ -16,7 +16,7 @@ vi.mock('@/services/profileService', () => ({
 }))
 
 vi.mock('@/lib/pch/pchTariffs', () => ({
-  calcEnveloppePch: vi.fn(() => 1200),
+  calcEnveloppePchTotale: vi.fn(() => 1200),
 }))
 
 vi.mock('@/lib/logger', () => ({
@@ -92,7 +92,7 @@ describe('BudgetForecastWidget', () => {
     mockGetEmployerBudgetForecast.mockResolvedValue(baseForecast)
     mockGetEmployer.mockResolvedValue({
       pchBeneficiary: true,
-      pchType: 'emploiDirect',
+      pchAllocations: [{ type: 'emploiDirect', hours: 60 }],
       pchMonthlyHours: 60,
     })
     const { container } = renderWithProviders(

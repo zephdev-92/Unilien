@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useFieldArray } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Box, Stack, Flex, Text, Switch, Collapsible } from '@chakra-ui/react'
 import { AccessibleInput, AccessibleButton, AccessibleSelect } from '@/components/ui'
 import { logger } from '@/lib/logger'
 import type { Employer, EmergencyContact, PchType } from '@/types'
-import { PCH_TYPE_LABELS, PCH_TARIFFS_2026, calcEnveloppePch } from '@/lib/pch/pchTariffs'
+import { PCH_TYPE_LABELS, PCH_TARIFFS_2026, calcEnveloppePchTotale, totalPchHours } from '@/lib/pch/pchTariffs'
 import { useHealthConsent } from '@/hooks/useHealthConsent'
 import { HealthDataConsentModal } from '@/components/profile/HealthDataConsentModal'
 
@@ -29,10 +29,15 @@ const handicapCategories = [
   { value: 'autre', label: 'Autre' },
 ]
 
-const pchTypeOptions = [
-  { value: '', label: 'Sélectionnez un type' },
-  ...Object.entries(PCH_TYPE_LABELS).map(([value, label]) => ({ value, label })),
-]
+const PCH_TYPES = Object.keys(PCH_TARIFFS_2026) as [PchType, ...PchType[]]
+
+const pchAllocationSchema = z.object({
+  type: z.enum(PCH_TYPES, { message: 'Choisissez un dispositif' }),
+  hours: z.preprocess(
+    (v) => (v === '' || v === undefined || Number.isNaN(v) ? undefined : Number(v)),
+    z.number({ message: 'Heures requises' }).min(0, 'Minimum 0 h').max(744, 'Maximum 744 h/mois'),
+  ),
+})
 
 const employerSchema = z.object({
   address: addressSchema,
@@ -45,11 +50,9 @@ const employerSchema = z.object({
     (v) => (v === '' || v === undefined || Number.isNaN(v) ? undefined : Number(v)),
     z.number().optional(),
   ),
-  pchType: z.string().optional(),
-  pchMonthlyHours: z.preprocess(
-    (v) => (v === '' || v === undefined || Number.isNaN(v) ? undefined : Number(v)),
-    z.number().min(0).max(744).optional(),
-  ),
+  pchAllocations: z
+    .array(pchAllocationSchema)
+    .refine((list) => new Set(list.map((a) => a.type)).size === list.length, 'Chaque dispositif ne peut être ajouté qu\'une fois'),
 })
 
 type EmployerFormData = z.infer<typeof employerSchema>
@@ -74,8 +77,7 @@ const defaultEmployer: Partial<Employer> = {
   cesuNumber: '',
   pchBeneficiary: false,
   pchMonthlyAmount: undefined,
-  pchType: undefined,
-  pchMonthlyHours: undefined,
+  pchAllocations: [],
   emergencyContacts: [],
 }
 
@@ -91,6 +93,7 @@ export function EmployerSection({ employer = defaultEmployer as Employer, onSave
 
   const {
     register,
+    control,
     handleSubmit,
     watch,
     setValue,
@@ -110,20 +113,18 @@ export function EmployerSection({ employer = defaultEmployer as Employer, onSave
       cesuNumber: employer.cesuNumber || '',
       pchBeneficiary: employer.pchBeneficiary || false,
       pchMonthlyAmount: employer.pchMonthlyAmount,
-      pchType: employer.pchType || '',
-      pchMonthlyHours: employer.pchMonthlyHours,
+      pchAllocations: employer.pchAllocations ?? [],
     },
   })
 
   const pchBeneficiary = watch('pchBeneficiary')
-  const pchType = watch('pchType') as PchType | ''
-  const pchMonthlyHours = watch('pchMonthlyHours')
-
-  const pchRate = pchType && pchType in PCH_TARIFFS_2026 ? PCH_TARIFFS_2026[pchType as PchType] : null
-  const pchEnveloppe =
-    pchRate && pchMonthlyHours
-      ? calcEnveloppePch(pchMonthlyHours, pchType as PchType)
-      : null
+  const { fields: pchFields, append: appendPch, remove: removePch } = useFieldArray({ control, name: 'pchAllocations' })
+  const pchAllocations = watch('pchAllocations') ?? []
+  // Lignes complètes uniquement (heures saisies) pour l'estimation
+  const filledPch = pchAllocations.filter((a) => a.type in PCH_TARIFFS_2026 && Number.isFinite(a.hours))
+  const pchTotalHours = totalPchHours(filledPch)
+  const pchEnveloppe = filledPch.length ? calcEnveloppePchTotale(filledPch) : null
+  const unusedPchTypes = PCH_TYPES.filter((t) => !pchAllocations.some((a) => a.type === t))
 
   const onSubmit = async (data: EmployerFormData) => {
     try {
@@ -132,7 +133,6 @@ export function EmployerSection({ employer = defaultEmployer as Employer, onSave
       setFormError(null)
       await onSave({
         ...data,
-        pchType: (data.pchType as PchType) || undefined,
         emergencyContacts,
       })
       setSuccessMessage('Informations mises à jour avec succès')
@@ -379,22 +379,60 @@ export function EmployerSection({ employer = defaultEmployer as Employer, onSave
                 {...register('pchMonthlyAmount', { valueAsNumber: true })}
               />
 
-              <AccessibleSelect
-                label="Type de dispositif PCH"
-                options={pchTypeOptions}
-                helperText="Détermine le tarif horaire de référence"
-                {...register('pchType')}
-              />
+              <Box>
+                <Text fontWeight="medium">Dispositifs PCH</Text>
+                <Text fontSize="sm" color="text.muted" mb={3}>
+                  Heures accordées par votre plan de compensation, pour chaque dispositif
+                </Text>
+                <Stack gap={3}>
+                  {pchFields.map((field, index) => (
+                    <Flex key={field.id} gap={3} align="start" direction={{ base: 'column', sm: 'row' }}>
+                      <Box flex={2} w="full">
+                        <AccessibleSelect
+                          label={`Dispositif ${index + 1}`}
+                          // le type de la ligne + ceux pas encore utilisés (pas de doublon)
+                          options={PCH_TYPES
+                            .filter((t) => t === pchAllocations[index]?.type || unusedPchTypes.includes(t))
+                            .map((t) => ({ value: t, label: PCH_TYPE_LABELS[t] }))}
+                          error={errors.pchAllocations?.[index]?.type?.message}
+                          {...register(`pchAllocations.${index}.type`)}
+                        />
+                      </Box>
+                      <Box flex={1} w="full">
+                        <AccessibleInput
+                          label="Heures / mois"
+                          type="number"
+                          placeholder="Ex: 60"
+                          error={errors.pchAllocations?.[index]?.hours?.message}
+                          {...register(`pchAllocations.${index}.hours`, { valueAsNumber: true })}
+                        />
+                      </Box>
+                      <AccessibleButton
+                        size="sm"
+                        variant="ghost"
+                        colorPalette="red"
+                        mt={{ base: 0, sm: 7 }}
+                        onClick={() => removePch(index)}
+                        accessibleLabel={`Supprimer le dispositif ${index + 1}`}
+                      >
+                        Supprimer
+                      </AccessibleButton>
+                    </Flex>
+                  ))}
+                  {unusedPchTypes.length > 0 && (
+                    <AccessibleButton
+                      size="sm"
+                      variant="outline"
+                      alignSelf="flex-start"
+                      onClick={() => appendPch({ type: unusedPchTypes[0], hours: Number.NaN })}
+                    >
+                      + Ajouter un dispositif
+                    </AccessibleButton>
+                  )}
+                </Stack>
+              </Box>
 
-              <AccessibleInput
-                label="Heures allouées par mois"
-                type="number"
-                placeholder="Ex: 60"
-                helperText="Nombre d'heures accordées par votre plan de compensation"
-                {...register('pchMonthlyHours', { valueAsNumber: true })}
-              />
-
-              {pchRate !== null && (
+              {pchEnveloppe !== null && (
                 <Box
                   p={3}
                   bg="brand.subtle"
@@ -403,15 +441,11 @@ export function EmployerSection({ employer = defaultEmployer as Employer, onSave
                   borderColor="brand.200"
                 >
                   <Text fontSize="sm" color="brand.700">
-                    <Text as="span" fontWeight="medium">Tarif appliqué :</Text>{' '}
-                    {pchRate.toFixed(2).replace('.', ',')} €/h
-                    {pchEnveloppe !== null && (
-                      <>
-                        {' — '}
-                        <Text as="span" fontWeight="medium">Enveloppe estimée :</Text>{' '}
-                        {Math.round(pchEnveloppe).toLocaleString('fr-FR')} €/mois
-                      </>
-                    )}
+                    <Text as="span" fontWeight="medium">Total :</Text>{' '}
+                    {pchTotalHours.toLocaleString('fr-FR')} h/mois
+                    {' — '}
+                    <Text as="span" fontWeight="medium">Enveloppe estimée :</Text>{' '}
+                    {Math.round(pchEnveloppe).toLocaleString('fr-FR')} €/mois
                   </Text>
                 </Box>
               )}

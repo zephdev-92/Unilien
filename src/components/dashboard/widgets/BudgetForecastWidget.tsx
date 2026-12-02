@@ -5,7 +5,7 @@ import {
   type BudgetForecast,
 } from '@/services/statsService'
 import { getEmployer } from '@/services/profileService'
-import { calcEnveloppePch } from '@/lib/pch/pchTariffs'
+import { calcEnveloppePchTotale } from '@/lib/pch/pchTariffs'
 import { logger } from '@/lib/logger'
 
 interface BudgetForecastWidgetProps {
@@ -41,8 +41,8 @@ export function BudgetForecastWidget({ employerId }: BudgetForecastWidgetProps) 
 
         setForecast(fc)
 
-        if (employer?.pchBeneficiary && employer.pchType && employer.pchMonthlyHours) {
-          setPchEnvelope(calcEnveloppePch(employer.pchMonthlyHours, employer.pchType))
+        if (employer?.pchBeneficiary && employer.pchAllocations?.length) {
+          setPchEnvelope(calcEnveloppePchTotale(employer.pchAllocations))
         }
       } catch (err) {
         logger.error('BudgetForecastWidget — erreur:', err)
