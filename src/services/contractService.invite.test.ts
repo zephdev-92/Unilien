@@ -45,9 +45,12 @@ describe('invitation auxiliaire (Edge Function invite-employee)', () => {
   })
 
   it("remonte le message d'erreur de la fonction", async () => {
+    // Forme réelle supabase-js sur un 409 : data null, corps dans error.context
     mockInvoke.mockResolvedValue({
-      data: { error: 'Un compte existe deja avec cette adresse email.' },
-      error: new Error('409'),
+      data: null,
+      error: Object.assign(new Error('Edge Function returned a non-2xx status code'), {
+        context: new Response(JSON.stringify({ error: 'Un compte existe deja avec cette adresse email.' }), { status: 409 }),
+      }),
     })
 
     await expect(

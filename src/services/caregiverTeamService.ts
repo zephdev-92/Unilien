@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client'
+import { getEdgeFunctionError } from '@/lib/supabase/edgeFunctionError'
 import { resolveAvatarUrl } from '@/lib/supabase/avatars'
 import { logger } from '@/lib/logger'
 import type {
@@ -121,10 +122,7 @@ export async function inviteCaregiverByEmail(
   })
 
   if (response.error) {
-    // Try to extract the real error from the response
-    const errorData = response.data as { error?: string } | null
-    const message = errorData?.error || response.error.message || "Erreur lors de l'invitation"
-    throw new Error(message)
+    throw new Error(await getEdgeFunctionError(response.error, "Erreur lors de l'invitation"))
   }
 
   const result = response.data as { success?: boolean; userId?: string; error?: string }
