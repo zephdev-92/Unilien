@@ -16,6 +16,7 @@ export interface Profile {
   phone?: string
   avatarUrl?: string
   accessibilitySettings: AccessibilitySettings
+  accountPending?: boolean  // salarié ajouté par l'employeur, jamais connecté
   createdAt: Date
   updatedAt: Date
 }

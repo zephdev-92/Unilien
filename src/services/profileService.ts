@@ -37,7 +37,7 @@ export async function getProfileById(
 ): Promise<Profile | null> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, role, first_name, last_name, email, phone, avatar_url, accessibility_settings, created_at, updated_at')
+    .select('id, role, first_name, last_name, email, phone, avatar_url, accessibility_settings, account_pending, created_at, updated_at')
     .eq('id', userId)
     .maybeSingle()
 
@@ -47,6 +47,22 @@ export async function getProfileById(
   }
 
   return data ? mapProfileFromDb(data as ProfileDbRow, emailOverride) : null
+}
+
+/**
+ * Première connexion d'un salarié ajouté par son employeur : le compte n'est
+ * plus « en attente » (fin du blocage des emails applicatifs, plus d'invitation).
+ */
+export async function activateOwnAccount(userId: string): Promise<void> {
+  const { error } = await supabase
+    .from('profiles')
+    .update({ account_pending: false })
+    .eq('id', userId)
+    .eq('account_pending', true)
+
+  if (error) {
+    logger.error('Erreur activation du compte:', error)
+  }
 }
 
 /**

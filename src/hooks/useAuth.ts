@@ -6,7 +6,7 @@ import type { UserRole } from '@/types'
 import { logger } from '@/lib/logger'
 import { track } from '@/lib/analytics/track'
 import { createDefaultProfile } from '@/lib/mappers'
-import { getProfileById, createFallbackProfile } from '@/services/profileService'
+import { getProfileById, createFallbackProfile, activateOwnAccount } from '@/services/profileService'
 
 interface SignUpData {
   email: string
@@ -107,6 +107,10 @@ async function loadProfile(
   userMetadata: Record<string, unknown>
 ): Promise<import('@/types').Profile | null> {
   const existing = await getProfileById(userId, email)
+  if (existing?.accountPending) {
+    await activateOwnAccount(userId)
+    return { ...existing, accountPending: false }
+  }
   if (existing) return existing
 
   const defaultProfile = createDefaultProfile(userId, email, userMetadata)

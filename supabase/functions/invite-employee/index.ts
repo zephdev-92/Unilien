@@ -1,25 +1,44 @@
 // ============================================
 // SUPABASE EDGE FUNCTION: invite-employee
-// Invites a new employee by creating their account
-// and sending a magic link email to set their password.
+// Deux actions (employeur uniquement) :
+// - action 'create' (défaut) : crée le compte d'un salarié (email et/ou
+//   téléphone). Avec sendInvite + email, envoie aussi l'email d'invitation ;
+//   sinon le compte reste « en attente » mais peut être planifié.
+// - action 'invite' : invite un salarié déjà créé et jamais connecté, par
+//   email ou en renvoyant un lien à partager (SMS, WhatsApp...).
 // ============================================
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0'
+import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0'
 import { createRateLimiter } from '../_shared/rateLimit.ts'
 
 const rateLimiter = createRateLimiter(5) // max 5 invitations/min
 
-interface InvitePayload {
-  email: string
+interface CreatePayload {
+  action?: 'create'
+  email?: string
+  phone?: string
   firstName: string
   lastName: string
   employerId: string
+  sendInvite?: boolean
+}
+
+interface InvitePayload {
+  action: 'invite'
+  employeeId: string
+  employerId: string
+  email?: string
+  delivery: 'email' | 'link'
 }
 
 const ALLOWED_ORIGINS = [
   'https://unilien.app',
   'https://www.unilien.app',
 ]
+
+// Mêmes règles que les CHECK de public.profiles
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const PHONE_RE = /^(\+33|0)[1-9][0-9]{8}$/
 
 function getCorsOrigin(req: Request): string {
   const origin = req.headers.get('origin') || ''
@@ -36,32 +55,50 @@ function corsHeaders(req: Request) {
   }
 }
 
+function normalizeEmail(email?: string): string | undefined {
+  const e = email?.toLowerCase().trim()
+  return e ? e : undefined
+}
+
+/** 06 12 34 56 78 → +33612345678 (format attendu par GoTrue et profiles) */
+function normalizePhone(phone?: string): string | undefined {
+  const p = phone?.replace(/[\s.-]/g, '')
+  if (!p) return undefined
+  return p.startsWith('0') ? `+33${p.slice(1)}` : p
+}
+
+function inviteRedirect(): string {
+  return `${Deno.env.get('SITE_URL') || 'https://unilien.app'}/reinitialisation`
+}
+
+async function emailTaken(admin: SupabaseClient, email: string, exceptId?: string): Promise<boolean> {
+  const { data } = await admin.from('profiles').select('id').eq('email', email).maybeSingle()
+  return !!data && data.id !== exceptId
+}
+
 serve(async (req: Request) => {
-  // CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders(req) })
   }
 
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
+    })
+
   try {
-    // Verify the calling user is authenticated
     const authHeader = req.headers.get('authorization')
     if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: 'Authorization required' }),
-        { status: 401, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } },
-      )
+      return json({ error: 'Authorization required' }, 401)
     }
 
-    const { email, firstName, lastName, employerId } = (await req.json()) as InvitePayload
+    const payload = (await req.json()) as CreatePayload | InvitePayload
 
-    if (!email || !firstName || !lastName || !employerId) {
-      return new Response(
-        JSON.stringify({ error: 'Missing required fields: email, firstName, lastName, employerId' }),
-        { status: 400, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } },
-      )
+    if (!payload.employerId) {
+      return json({ error: 'Missing required field: employerId' }, 400)
     }
 
-    // Create admin client with service role key
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
@@ -76,12 +113,9 @@ serve(async (req: Request) => {
       return rateLimiter.tooManyRequestsResponse({ ...corsHeaders(req), 'Content-Type': 'application/json' })
     }
 
-    if (authError || !caller || caller.id !== employerId) {
-      console.error('Auth check failed:', authError?.message, 'caller:', caller?.id, 'employerId:', employerId)
-      return new Response(
-        JSON.stringify({ error: 'Unauthorized: caller must be the employer' }),
-        { status: 403, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } },
-      )
+    if (authError || !caller || caller.id !== payload.employerId) {
+      console.error('Auth check failed:', authError?.message, 'caller:', caller?.id)
+      return json({ error: 'Unauthorized: caller must be the employer' }, 403)
     }
 
     // Identity match is not enough: an employee/caregiver account could pass
@@ -94,94 +128,178 @@ serve(async (req: Request) => {
 
     if (callerProfile?.role !== 'employer') {
       console.error('Role check failed: caller', caller.id, 'has role', callerProfile?.role)
-      return new Response(
-        JSON.stringify({ error: 'Unauthorized: caller must be the employer' }),
-        { status: 403, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } },
-      )
+      return json({ error: 'Unauthorized: caller must be the employer' }, 403)
     }
 
-    // Check if a profile with this email already exists.
-    // Do not echo the existing profile's id or role back to the caller:
-    // that would let any employer enumerate accounts and harvest UUIDs.
-    const { data: existingProfile } = await supabaseAdmin
-      .from('profiles')
-      .select('id')
-      .eq('email', email.toLowerCase().trim())
-      .maybeSingle()
-
-    if (existingProfile) {
-      return new Response(
-        JSON.stringify({ error: 'Un compte existe deja avec cette adresse email.' }),
-        { status: 409, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } },
-      )
+    if (payload.action === 'invite') {
+      return await inviteExisting(supabaseAdmin, payload, json)
     }
-
-    // Invite the user — creates auth account + sends magic link email
-    const { data: inviteData, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
-      email.toLowerCase().trim(),
-      {
-        data: {
-          first_name: firstName,
-          last_name: lastName,
-          role: 'employee',
-          invited_by: employerId,
-        },
-        redirectTo: `${Deno.env.get('SITE_URL') || 'https://unilien.app'}/reinitialisation`,
-      },
-    )
-
-    if (inviteError) {
-      console.error('Invite error:', inviteError)
-      return new Response(
-        JSON.stringify({ error: `Erreur lors de l'invitation: ${inviteError.message}` }),
-        { status: 500, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } },
-      )
-    }
-
-    const userId = inviteData.user.id
-
-    // Create the profile for the invited user
-    const { error: profileError } = await supabaseAdmin
-      .from('profiles')
-      .upsert({
-        id: userId,
-        email: email.toLowerCase().trim(),
-        first_name: firstName,
-        last_name: lastName,
-        role: 'employee',
-      })
-
-    if (profileError) {
-      console.error('Profile creation error:', profileError)
-      // Don't fail — the user was created, profile can be completed on first login
-    }
-
-    // Create the employee record
-    const { error: employeeError } = await supabaseAdmin
-      .from('employees')
-      .upsert({
-        profile_id: userId,
-        qualifications: [],
-        languages: [],
-      })
-
-    if (employeeError) {
-      console.error('Employee creation error:', employeeError)
-    }
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        userId,
-        message: `Invitation envoyee a ${email}`,
-      }),
-      { status: 200, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } },
-    )
+    return await createEmployee(supabaseAdmin, payload, json)
   } catch (err) {
     console.error('Unexpected error:', err)
-    return new Response(
-      JSON.stringify({ error: 'Internal server error' }),
-      { status: 500, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } },
-    )
+    return json({ error: 'Internal server error' }, 500)
   }
 })
+
+type Json = (body: unknown, status?: number) => Response
+
+async function createEmployee(admin: SupabaseClient, p: CreatePayload, json: Json): Promise<Response> {
+  const firstName = p.firstName?.trim()
+  const lastName = p.lastName?.trim()
+  const email = normalizeEmail(p.email)
+  const phone = normalizePhone(p.phone)
+  // Rétrocompatible : l'ancien client envoyait toujours un email et attendait l'invitation
+  const sendInvite = p.sendInvite ?? true
+
+  if (!firstName || !lastName) {
+    return json({ error: 'Missing required fields: firstName, lastName' }, 400)
+  }
+  if (!email && !phone) {
+    return json({ error: 'Renseignez au moins un email ou un numéro de téléphone.' }, 400)
+  }
+  if (email && !EMAIL_RE.test(email)) {
+    return json({ error: 'Adresse email invalide.' }, 400)
+  }
+  if (phone && !PHONE_RE.test(phone)) {
+    return json({ error: 'Numéro de téléphone invalide.' }, 400)
+  }
+
+  // Do not echo the existing profile's id or role back to the caller:
+  // that would let any employer enumerate accounts and harvest UUIDs.
+  if (email && await emailTaken(admin, email)) {
+    return json({ error: 'Un compte existe deja avec cette adresse email.' }, 409)
+  }
+
+  const metadata = { first_name: firstName, last_name: lastName, role: 'employee' }
+  let userId: string
+
+  if (sendInvite && email) {
+    // Crée le compte auth + envoie le lien d'invitation
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
+      data: metadata,
+      redirectTo: inviteRedirect(),
+    })
+    if (error) {
+      console.error('Invite error:', error)
+      return json({ error: `Erreur lors de l'invitation: ${error.message}` }, 500)
+    }
+    userId = data.user.id
+  } else {
+    // Compte sans mot de passe ni email envoyé : planifiable, invitable plus tard
+    const { data, error } = await admin.auth.admin.createUser({
+      email,
+      phone,
+      email_confirm: false,
+      phone_confirm: false,
+      user_metadata: metadata,
+    })
+    if (error) {
+      console.error('Create user error:', error)
+      // GoTrue refuse un téléphone déjà utilisé : message générique (pas d'énumération)
+      return json({ error: 'Impossible de créer ce salarié (email ou téléphone déjà utilisé ?).' }, 409)
+    }
+    userId = data.user.id
+  }
+
+  const { error: profileError } = await admin.from('profiles').upsert({
+    id: userId,
+    email: email ?? null,
+    phone: phone ?? null,
+    first_name: firstName,
+    last_name: lastName,
+    role: 'employee',
+    account_pending: true,
+  })
+  if (profileError) {
+    console.error('Profile creation error:', profileError)
+    // Sans profil, le contrat ne peut pas être créé : on annule le compte auth
+    await admin.auth.admin.deleteUser(userId)
+    return json({ error: 'Erreur lors de la création du profil.' }, 500)
+  }
+
+  const { error: employeeError } = await admin.from('employees').upsert({
+    profile_id: userId,
+    qualifications: [],
+    languages: [],
+  })
+  if (employeeError) {
+    console.error('Employee creation error:', employeeError)
+    await admin.auth.admin.deleteUser(userId) // cascade sur profiles
+    return json({ error: 'Erreur lors de la création du salarié.' }, 500)
+  }
+
+  return json({ success: true, userId, invited: sendInvite && !!email })
+}
+
+async function inviteExisting(admin: SupabaseClient, p: InvitePayload, json: Json): Promise<Response> {
+  if (!p.employeeId || (p.delivery !== 'email' && p.delivery !== 'link')) {
+    return json({ error: 'Missing required fields: employeeId, delivery' }, 400)
+  }
+
+  // L'employeur ne peut inviter que ses propres salariés
+  const { data: contract } = await admin
+    .from('contracts')
+    .select('id')
+    .eq('employer_id', p.employerId)
+    .eq('employee_id', p.employeeId)
+    .limit(1)
+    .maybeSingle()
+  if (!contract) {
+    return json({ error: 'Salarié introuvable.' }, 404)
+  }
+
+  const { data: profile } = await admin
+    .from('profiles')
+    .select('email, first_name, last_name, account_pending')
+    .eq('id', p.employeeId)
+    .maybeSingle()
+  if (!profile) {
+    return json({ error: 'Salarié introuvable.' }, 404)
+  }
+  // Un compte déjà utilisé ne doit jamais redonner de lien de connexion à l'employeur
+  if (!profile.account_pending) {
+    return json({ error: 'Ce salarié a déjà activé son compte.' }, 409)
+  }
+
+  const email = normalizeEmail(p.email) ?? profile.email ?? undefined
+  if (!email) {
+    return json({ error: "Ajoutez l'email du salarié pour l'inviter." }, 400)
+  }
+  if (!EMAIL_RE.test(email)) {
+    return json({ error: 'Adresse email invalide.' }, 400)
+  }
+
+  if (email !== profile.email) {
+    if (await emailTaken(admin, email, p.employeeId)) {
+      return json({ error: 'Un compte existe deja avec cette adresse email.' }, 409)
+    }
+    const { error: updErr } = await admin.auth.admin.updateUserById(p.employeeId, { email, email_confirm: false })
+    if (updErr) {
+      console.error('Update email error:', updErr)
+      return json({ error: "Impossible d'enregistrer cet email." }, 409)
+    }
+    await admin.from('profiles').update({ email }).eq('id', p.employeeId)
+  }
+
+  const data = { first_name: profile.first_name, last_name: profile.last_name, role: 'employee' }
+
+  if (p.delivery === 'email') {
+    const { error } = await admin.auth.admin.inviteUserByEmail(email, { data, redirectTo: inviteRedirect() })
+    if (error) {
+      console.error('Invite error:', error)
+      return json({ error: `Erreur lors de l'invitation: ${error.message}` }, 500)
+    }
+    return json({ success: true })
+  }
+
+  const { data: link, error } = await admin.auth.admin.generateLink({
+    type: 'invite',
+    email,
+    options: { data, redirectTo: inviteRedirect() },
+  })
+  if (error || !link?.properties?.action_link) {
+    console.error('Generate link error:', error)
+    return json({ error: "Impossible de générer le lien d'invitation." }, 500)
+  }
+  return json({ success: true, link: link.properties.action_link })
+}

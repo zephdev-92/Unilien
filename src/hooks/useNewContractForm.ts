@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { format } from 'date-fns'
 import { logger } from '@/lib/logger'
-import { createContract, searchAuxiliaryByEmail, inviteEmployeeByEmail } from '@/services/auxiliaryService'
+import { createContract, searchAuxiliaryByEmail, createEmployeeAccount } from '@/services/auxiliaryService'
 import {
   calculateAcquiredFromMonths,
   calculateDefaultMonthsWorked,
@@ -11,8 +11,13 @@ import {
   getLeaveYearStartDate,
   getLeaveYearEndDate,
 } from '@/lib/absence'
-import { searchSchema, contractSchema } from '@/lib/validation/contractSchemas'
-import type { SearchFormData, ContractFormData } from '@/lib/validation/contractSchemas'
+import { searchSchema, contractSchema, newEmployeeSchema } from '@/lib/validation/contractSchemas'
+import type {
+  SearchFormData,
+  ContractFormData,
+  NewEmployeeFormInput,
+  NewEmployeeFormData,
+} from '@/lib/validation/contractSchemas'
 
 interface UseNewContractFormOptions {
   employerId: string
@@ -31,17 +36,19 @@ export function useNewContractForm({ employerId, onSuccess }: UseNewContractForm
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
-  // Invitation flow
-  const [showInviteForm, setShowInviteForm] = useState(false)
-  const [isInviting, setIsInviting] = useState(false)
-  const [inviteSuccess, setInviteSuccess] = useState(false)
-  const [inviteError, setInviteError] = useState<string | null>(null)
-  const [inviteFirstName, setInviteFirstName] = useState('')
-  const [inviteLastName, setInviteLastName] = useState('')
-  const [searchedEmail, setSearchedEmail] = useState('')
+  // Ajout d'un auxiliaire sans compte (invitation facultative)
+  const [showNewEmployeeForm, setShowNewEmployeeForm] = useState(false)
+  const [isCreatingEmployee, setIsCreatingEmployee] = useState(false)
+  const [createdEmployee, setCreatedEmployee] = useState<{ invited: boolean; email: string } | null>(null)
+  const [createEmployeeError, setCreateEmployeeError] = useState<string | null>(null)
 
   const searchForm = useForm<SearchFormData>({
     resolver: zodResolver(searchSchema),
+  })
+
+  const newEmployeeForm = useForm<NewEmployeeFormInput, unknown, NewEmployeeFormData>({
+    resolver: zodResolver(newEmployeeSchema),
+    defaultValues: { firstName: '', lastName: '', email: '', phone: '', sendInvite: true },
   })
 
   const contractForm = useForm<ContractFormData>({
@@ -102,13 +109,11 @@ export function useNewContractForm({ employerId, onSuccess }: UseNewContractForm
     setFoundEmployee(null)
     setSearchError(null)
     setSubmitError(null)
-    setShowInviteForm(false)
-    setIsInviting(false)
-    setInviteSuccess(false)
-    setInviteError(null)
-    setInviteFirstName('')
-    setInviteLastName('')
-    setSearchedEmail('')
+    setShowNewEmployeeForm(false)
+    setIsCreatingEmployee(false)
+    setCreatedEmployee(null)
+    setCreateEmployeeError(null)
+    newEmployeeForm.reset()
     searchForm.reset()
     contractForm.reset()
   }
@@ -116,9 +121,8 @@ export function useNewContractForm({ employerId, onSuccess }: UseNewContractForm
   const onSearch = async (data: SearchFormData) => {
     setIsSearching(true)
     setSearchError(null)
-    setShowInviteForm(false)
-    setInviteSuccess(false)
-    setSearchedEmail(data.email)
+    setShowNewEmployeeForm(false)
+    setCreatedEmployee(null)
 
     try {
       const employee = await searchAuxiliaryByEmail(data.email)
@@ -127,7 +131,8 @@ export function useNewContractForm({ employerId, onSuccess }: UseNewContractForm
         setSearchError(
           "Aucun auxiliaire trouve avec cette adresse email."
         )
-        setShowInviteForm(true)
+        newEmployeeForm.setValue('email', data.email)
+        setShowNewEmployeeForm(true)
         return
       }
 
@@ -141,34 +146,35 @@ export function useNewContractForm({ employerId, onSuccess }: UseNewContractForm
     }
   }
 
-  const onInvite = async () => {
-    if (!inviteFirstName.trim() || !inviteLastName.trim() || !searchedEmail) {
-      setInviteError('Veuillez renseigner le prenom et le nom.')
-      return
-    }
+  /** Ouvre le formulaire d'ajout sans passer par la recherche */
+  const openNewEmployeeForm = () => {
+    setSearchError(null)
+    setCreatedEmployee(null)
+    setShowNewEmployeeForm(true)
+  }
 
-    setIsInviting(true)
-    setInviteError(null)
+  const onCreateEmployee = async (data: NewEmployeeFormData) => {
+    setIsCreatingEmployee(true)
+    setCreateEmployeeError(null)
 
     try {
-      const { userId } = await inviteEmployeeByEmail(
-        searchedEmail,
-        inviteFirstName.trim(),
-        inviteLastName.trim(),
+      const sendInvite = data.sendInvite && data.email !== ''
+      const { userId, invited } = await createEmployeeAccount({
         employerId,
-      )
-
-      setInviteSuccess(true)
-      setFoundEmployee({
-        id: userId,
-        firstName: inviteFirstName.trim(),
-        lastName: inviteLastName.trim(),
+        firstName: data.firstName,
+        lastName: data.lastName,
+        email: data.email || undefined,
+        phone: data.phone || undefined,
+        sendInvite,
       })
+
+      setCreatedEmployee({ invited, email: data.email })
+      setFoundEmployee({ id: userId, firstName: data.firstName, lastName: data.lastName })
     } catch (error) {
-      logger.error('Erreur invitation:', error)
-      setInviteError(error instanceof Error ? error.message : "Erreur lors de l'envoi de l'invitation")
+      logger.error('Erreur ajout auxiliaire:', error)
+      setCreateEmployeeError(error instanceof Error ? error.message : "Erreur lors de l'ajout de l'auxiliaire")
     } finally {
-      setIsInviting(false)
+      setIsCreatingEmployee(false)
     }
   }
 
@@ -210,19 +216,16 @@ export function useNewContractForm({ employerId, onSuccess }: UseNewContractForm
     isSubmitting,
     searchError,
     submitError,
-    // Invitation
-    showInviteForm,
-    isInviting,
-    inviteSuccess,
-    inviteError,
-    inviteFirstName,
-    setInviteFirstName,
-    inviteLastName,
-    setInviteLastName,
-    searchedEmail,
-    onInvite,
+    // Ajout sans compte
+    showNewEmployeeForm,
+    openNewEmployeeForm,
+    isCreatingEmployee,
+    createdEmployee,
+    createEmployeeError,
+    onCreateEmployee,
     // Forms
     searchForm,
+    newEmployeeForm,
     contractForm,
     // Watched values
     watchContractType,

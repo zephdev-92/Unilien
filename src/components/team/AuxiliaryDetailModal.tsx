@@ -27,6 +27,7 @@ import {
   resumeContract,
   type AuxiliaryWithDetails,
 } from '@/services/auxiliaryService'
+import { PendingInvitationPanel } from './PendingInvitationPanel'
 
 interface AuxiliaryDetailModalProps {
   isOpen: boolean
@@ -232,6 +233,16 @@ export function AuxiliaryDetailModal({
                         value={`${details.stats.hoursThisMonth}h`}
                       />
                     </Flex>
+                    {details.profile.accountPending && (
+                      <Box mt={4}>
+                        <PendingInvitationPanel
+                          employerId={details.contract.employerId}
+                          employeeId={details.profile.id}
+                          email={details.profile.email || undefined}
+                          onInvited={onUpdate}
+                        />
+                      </Box>
+                    )}
                   </Box>
 
                   {/* Onglets */}
