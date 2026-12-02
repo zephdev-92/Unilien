@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client'
+import { getEdgeFunctionError } from '@/lib/supabase/edgeFunctionError'
 import { logger } from '@/lib/logger'
 import type { Contract, CaregiverContractStatus } from '@/types'
 import type {
@@ -461,9 +462,12 @@ async function invokeInviteEmployee<T>(body: Record<string, unknown>): Promise<T
     headers: { Authorization: `Bearer ${session.access_token}` },
   })
 
+  if (response.error) {
+    throw new Error(await getEdgeFunctionError(response.error, "Erreur lors de l'invitation"))
+  }
   const result = response.data as (T & { error?: string }) | null
-  if (response.error || !result || result.error) {
-    throw new Error(result?.error || response.error?.message || "Erreur lors de l'invitation")
+  if (!result || result.error) {
+    throw new Error(result?.error || "Erreur lors de l'invitation")
   }
   return result
 }
