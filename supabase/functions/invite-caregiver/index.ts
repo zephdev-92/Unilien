@@ -111,7 +111,10 @@ serve(async (req: Request) => {
 
     if (existingProfile) {
       return new Response(
-        JSON.stringify({ error: 'Un compte existe deja avec cette adresse email.' }),
+        JSON.stringify({
+          error: 'Cette adresse email est déjà utilisée par un autre compte Unilien. '
+            + "Saisissez une autre adresse pour inviter cet aidant.",
+        }),
         { status: 409, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } },
       )
     }
@@ -133,7 +136,7 @@ serve(async (req: Request) => {
     if (inviteError) {
       console.error('Invite error:', inviteError)
       return new Response(
-        JSON.stringify({ error: `Erreur lors de l'invitation: ${inviteError.message}` }),
+        JSON.stringify({ error: "L'email d'invitation n'a pas pu être envoyé. Vérifiez l'adresse puis réessayez dans quelques minutes." }),
         { status: 500, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } },
       )
     }

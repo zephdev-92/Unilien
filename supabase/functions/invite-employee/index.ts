@@ -167,7 +167,10 @@ async function createEmployee(admin: SupabaseClient, p: CreatePayload, json: Jso
   // Do not echo the existing profile's id or role back to the caller:
   // that would let any employer enumerate accounts and harvest UUIDs.
   if (email && await emailTaken(admin, email)) {
-    return json({ error: 'Un compte existe deja avec cette adresse email.' }, 409)
+    return json({
+      error: "Cette adresse email est déjà utilisée par un autre compte Unilien (employeur ou aidant). "
+        + "Saisissez une autre adresse, ou ajoutez l'auxiliaire avec son numéro de téléphone seul.",
+    }, 409)
   }
 
   const metadata = { first_name: firstName, last_name: lastName, role: 'employee' }
@@ -181,7 +184,7 @@ async function createEmployee(admin: SupabaseClient, p: CreatePayload, json: Jso
     })
     if (error) {
       console.error('Invite error:', error)
-      return json({ error: `Erreur lors de l'invitation: ${error.message}` }, 500)
+      return json({ error: "L'email d'invitation n'a pas pu être envoyé. Vérifiez l'adresse puis réessayez dans quelques minutes." }, 500)
     }
     userId = data.user.id
   } else {
@@ -196,7 +199,10 @@ async function createEmployee(admin: SupabaseClient, p: CreatePayload, json: Jso
     if (error) {
       console.error('Create user error:', error)
       // GoTrue refuse un téléphone déjà utilisé : message générique (pas d'énumération)
-      return json({ error: 'Impossible de créer ce salarié (email ou téléphone déjà utilisé ?).' }, 409)
+      return json({
+        error: "Impossible d'ajouter cet auxiliaire : son email ou son numéro de téléphone est déjà "
+          + 'utilisé par un autre compte Unilien. Vérifiez-les ou essayez avec un autre.',
+      }, 409)
     }
     userId = data.user.id
   }
@@ -271,12 +277,14 @@ async function inviteExisting(admin: SupabaseClient, p: InvitePayload, json: Jso
 
   if (email !== profile.email) {
     if (await emailTaken(admin, email, p.employeeId)) {
-      return json({ error: 'Un compte existe deja avec cette adresse email.' }, 409)
+      return json({
+        error: 'Cette adresse email est déjà utilisée par un autre compte Unilien. Saisissez une autre adresse.',
+      }, 409)
     }
     const { error: updErr } = await admin.auth.admin.updateUserById(p.employeeId, { email, email_confirm: false })
     if (updErr) {
       console.error('Update email error:', updErr)
-      return json({ error: "Impossible d'enregistrer cet email." }, 409)
+      return json({ error: "Impossible d'enregistrer cet email : vérifiez l'adresse ou essayez-en une autre." }, 409)
     }
     await admin.from('profiles').update({ email }).eq('id', p.employeeId)
   }
@@ -287,7 +295,7 @@ async function inviteExisting(admin: SupabaseClient, p: InvitePayload, json: Jso
     const { error } = await admin.auth.admin.inviteUserByEmail(email, { data, redirectTo: inviteRedirect() })
     if (error) {
       console.error('Invite error:', error)
-      return json({ error: `Erreur lors de l'invitation: ${error.message}` }, 500)
+      return json({ error: "L'email d'invitation n'a pas pu être envoyé. Vérifiez l'adresse puis réessayez dans quelques minutes." }, 500)
     }
     return json({ success: true })
   }
