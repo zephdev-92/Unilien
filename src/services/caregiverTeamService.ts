@@ -140,6 +140,17 @@ export async function inviteCaregiverByEmail(
 // WRITE
 // ============================================
 
+/** Vrai si l'aidant fait déjà partie de l'équipe de l'employeur */
+export async function isCaregiverLinked(employerId: string, caregiverProfileId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from('caregivers')
+    .select('profile_id')
+    .eq('profile_id', caregiverProfileId)
+    .eq('employer_id', employerId)
+    .maybeSingle()
+  return data !== null
+}
+
 /**
  * Ajoute un aidant à un employeur
  */
@@ -152,14 +163,7 @@ export async function addCaregiverToEmployer(
     permissionsLocked?: boolean
   }
 ): Promise<void> {
-  const existing = await supabase
-    .from('caregivers')
-    .select('profile_id')
-    .eq('profile_id', caregiverProfileId)
-    .eq('employer_id', employerId)
-    .maybeSingle()
-
-  if (existing.data) {
+  if (await isCaregiverLinked(employerId, caregiverProfileId)) {
     throw new Error('Cet aidant est déjà lié à votre compte.')
   }
 

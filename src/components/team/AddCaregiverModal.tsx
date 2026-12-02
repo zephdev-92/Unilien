@@ -15,6 +15,7 @@ import {
   searchCaregiverByEmail,
   inviteCaregiverByEmail,
   addCaregiverToEmployer,
+  isCaregiverLinked,
 } from '@/services/caregiverService'
 import { logger } from '@/lib/logger'
 import { toaster } from '@/lib/toaster'
@@ -141,6 +142,11 @@ export function AddCaregiverModal({
       if (!result) {
         setError('Aucun aidant trouvé avec cet email.')
         setShowInviteForm(true)
+        return
+      }
+
+      if (await isCaregiverLinked(employerId, result.profileId)) {
+        setError(`${result.firstName} ${result.lastName} fait déjà partie de votre équipe.`)
         return
       }
 

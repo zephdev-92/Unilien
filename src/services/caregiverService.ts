@@ -20,6 +20,7 @@ export {
   searchCaregiverByEmail,
   inviteCaregiverByEmail,
   addCaregiverToEmployer,
+  isCaregiverLinked,
   updateCaregiver,
   removeCaregiverFromEmployer,
 } from './caregiverTeamService'
