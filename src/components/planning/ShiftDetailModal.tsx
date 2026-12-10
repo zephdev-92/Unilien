@@ -1,4 +1,4 @@
-import { useReducer, useMemo, useCallback, useEffect } from 'react'
+import { useReducer, useMemo, useCallback, useEffect, useState } from 'react'
 import {
   Flex,
   Text,
@@ -27,6 +27,8 @@ import { SHIFT_STATUS_VARIANTS as statusVariants, SHIFT_STATUS_LABELS as statusL
 import { useShiftDetailData } from '@/hooks/useShiftDetailData'
 import { useShiftEditLogic } from '@/hooks/useShiftEditLogic'
 import { ShiftEditForm } from './ShiftEditForm'
+import { ShiftReplacementField } from './ShiftReplacementField'
+import { createReplacementShifts } from '@/services/replacementService'
 import { ShiftDetailView } from './ShiftDetailView'
 
 // ============================================================
@@ -214,6 +216,12 @@ export function ShiftDetailModal({
 
   const watchedValues = useWatch({ control })
 
+  // Remplaçant choisi quand l'intervention passe en absent/annulé
+  const [replacementContractId, setReplacementContractId] = useState<string | null>(null)
+  const [replacementBlocked, setReplacementBlocked] = useState(false)
+  const isMissed = watchedValues.status === 'absent' || watchedValues.status === 'cancelled'
+  useEffect(() => { if (!isMissed || !isEditing) setReplacementContractId(null) }, [isMissed, isEditing])
+
   // Auto-bump pause à 20 min quand la durée dépasse 6 h (art. L3121-16).
   // La garde 24h n'entre pas ici (shiftType est 'effective' | 'presence_*').
   useEffect(() => {
@@ -286,6 +294,21 @@ export function ShiftDetailModal({
     return Math.max(0, hours - shift.breakDuration / 60)
   }, [shift])
 
+  // Intervention telle qu'éditée : base du remplacement (horaires/type à jour)
+  const replacementShift = useMemo<Shift | null>(() => {
+    if (!shift) return null
+    return {
+      ...shift,
+      date: watchedValues.date ? new Date(watchedValues.date) : shift.date,
+      startTime: watchedValues.startTime || shift.startTime,
+      endTime: watchedValues.endTime || shift.endTime,
+      breakDuration: watchedValues.breakDuration ?? shift.breakDuration,
+      tasks: watchedValues.tasks ? watchedValues.tasks.split('\n').filter(Boolean) : shift.tasks,
+      notes: watchedValues.notes || shift.notes,
+      shiftType,
+    }
+  }, [shift, watchedValues.date, watchedValues.startTime, watchedValues.endTime, watchedValues.breakDuration, watchedValues.tasks, watchedValues.notes, shiftType])
+
   // Soumission des modifications
   const onSubmit = async (data: ShiftFormData) => {
     if (!shift) return
@@ -302,6 +325,14 @@ export function ShiftDetailModal({
       dispatch({
         type: 'SUBMIT_ERROR',
         error: 'Veuillez prendre connaissance des avertissements ou cliquez sur "Continuer quand même".',
+      })
+      return
+    }
+
+    if (replacementContractId && replacementBlocked) {
+      dispatch({
+        type: 'SUBMIT_ERROR',
+        error: 'Le remplaçant choisi n\'est pas conforme pour cette intervention.',
       })
       return
     }
@@ -327,6 +358,11 @@ export function ShiftDetailModal({
         guardSegments: shiftType === 'guard_24h' ? undefined : (editSegments ?? null),
         status: data.status,
       })
+
+      if (replacementContractId && (data.status === 'absent' || data.status === 'cancelled')) {
+        const { created } = await createReplacementShifts([{ shift: replacementShift!, contractId: replacementContractId }])
+        if (created === 0) throw new Error('Intervention modifiée, mais le remplacement n\'a pas pu être créé.')
+      }
 
       toaster.success({ title: 'Intervention modifiée avec succès' })
       onSuccess()
@@ -520,6 +556,17 @@ export function ShiftDetailModal({
           onNightActionChange={(v) => dispatch({ type: 'SET_HAS_NIGHT_ACTION', value: v })}
           onNightInterventionsChange={(n) => dispatch({ type: 'SET_NIGHT_INTERVENTIONS', count: n })}
           onAcknowledgeWarnings={() => dispatch({ type: 'ACKNOWLEDGE_WARNINGS' })}
+          replacementField={
+            isMissed && contract?.employerId && replacementShift ? (
+              <ShiftReplacementField
+                shift={replacementShift}
+                employerId={contract.employerId}
+                value={replacementContractId}
+                onChange={setReplacementContractId}
+                onBlockedChange={setReplacementBlocked}
+              />
+            ) : null
+          }
         />
       ) : (
         <ShiftDetailView

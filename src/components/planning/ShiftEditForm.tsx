@@ -75,6 +75,8 @@ interface ShiftEditFormProps {
   onNightActionChange: (value: boolean) => void
   onNightInterventionsChange: (count: number) => void
   onAcknowledgeWarnings: () => void
+  /** Champ remplaçant, affiché sous le statut (absent/annulé) */
+  replacementField?: React.ReactNode
 }
 
 export function ShiftEditForm({
@@ -105,6 +107,7 @@ export function ShiftEditForm({
   onNightActionChange,
   onNightInterventionsChange,
   onAcknowledgeWarnings,
+  replacementField,
 }: ShiftEditFormProps) {
   const [tasksArray, setTasksArray] = useState<string[]>(initialTasks)
 
@@ -203,6 +206,8 @@ export function ShiftEditForm({
           required
           {...register('status')}
         />
+
+        {replacementField}
 
         {/* Type d'intervention */}
         <AccessibleSelect
