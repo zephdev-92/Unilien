@@ -150,12 +150,12 @@ export function LogEntryCard({
           <Box
             p={3}
             mb={3}
-            bg={entry.type === 'incident' ? 'red.100' : 'orange.100'}
+            bg={entry.type === 'incident' ? 'danger.muted' : 'warning.muted'}
             borderRadius="10px"
             borderLeftWidth="3px"
             borderLeftColor={entry.type === 'incident' ? 'red.500' : 'orange.500'}
           >
-            <Text fontSize="xs" fontWeight="semibold" color={entry.type === 'incident' ? 'red.700' : 'orange.700'}>
+            <Text fontSize="xs" fontWeight="semibold" color={entry.type === 'incident' ? 'danger.fg' : 'warning.fg'}>
               {entry.type === 'incident' ? 'Incident signale — action requise' : 'Attention — message urgent'}
             </Text>
           </Box>

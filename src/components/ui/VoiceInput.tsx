@@ -152,12 +152,12 @@ export function VoiceInput({
     return (
       <Box
         p={3}
-        bg="orange.50"
+        bg="warning.subtle"
         borderRadius="10px"
         borderWidth="1px"
-        borderColor="orange.200"
+        borderColor="warning.muted"
       >
-        <Text fontSize="sm" color="orange.700">
+        <Text fontSize="sm" color="warning.fg">
           La reconnaissance vocale n'est pas supportée par votre navigateur.
           Utilisez Chrome, Edge ou Safari pour cette fonctionnalité.
         </Text>
@@ -222,7 +222,7 @@ export function VoiceInput({
       {/* Status text */}
       <Text
         fontSize="sm"
-        color={isListening ? 'red.600' : 'gray.600'}
+        color={isListening ? 'danger.fg' : 'gray.600'}
         fontWeight={isListening ? 'medium' : 'normal'}
         role="status"
         aria-live="polite"
@@ -248,15 +248,15 @@ export function VoiceInput({
       {/* Error display */}
       {error && (
         <Box
-          bg="red.50"
+          bg="danger.subtle"
           borderRadius="10px"
           p={3}
           maxW="300px"
           w="full"
           borderWidth="1px"
-          borderColor="red.200"
+          borderColor="danger.muted"
         >
-          <Text fontSize="sm" color="red.700" role="alert">
+          <Text fontSize="sm" color="danger.fg" role="alert">
             {error}
           </Text>
         </Box>

@@ -73,7 +73,7 @@ export function NightActionToggle(props: Props) {
         </Switch.Root>
       </Flex>
       {hasNightAction && (
-        <Text fontSize="xs" color="green.600" mt={2}>
+        <Text fontSize="xs" color="success.fg" mt={2}>
           Majoration de nuit appliquée : +20% sur {formatHoursCompact(nightHoursCount)}
         </Text>
       )}

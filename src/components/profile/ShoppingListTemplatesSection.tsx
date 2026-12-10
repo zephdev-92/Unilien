@@ -70,8 +70,8 @@ export function ShoppingListTemplatesSection() {
       </Card.Header>
       <Card.Body p={4}>
         {error && (
-          <Box px={3} py={2} mb={3} borderRadius="md" bg="red.50" borderWidth="1px" borderColor="red.200">
-            <Text fontSize="sm" color="red.700">{error}</Text>
+          <Box px={3} py={2} mb={3} borderRadius="md" bg="danger.subtle" borderWidth="1px" borderColor="danger.muted">
+            <Text fontSize="sm" color="danger.fg">{error}</Text>
           </Box>
         )}
 
@@ -249,7 +249,7 @@ function TemplateRow({
             )}
             {confirmDelete ? (
               <>
-                <Text fontSize="xs" color="red.700" mr={2}>Confirmer ?</Text>
+                <Text fontSize="xs" color="danger.fg" mr={2}>Confirmer ?</Text>
                 <GhostButton size="sm" onClick={() => setConfirmDelete(false)}>Annuler</GhostButton>
                 <PrimaryButton size="sm" colorPalette="red" onClick={handleDelete}>Supprimer</PrimaryButton>
               </>

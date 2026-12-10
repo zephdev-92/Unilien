@@ -167,16 +167,16 @@ export function CaregiverSection({ profileId }: CaregiverSectionProps) {
   if (!caregiver) {
     return (
       <Box
-        bg="orange.50"
+        bg="warning.subtle"
         borderRadius="12px"
         borderWidth="1px"
-        borderColor="orange.200"
+        borderColor="warning.muted"
         p={6}
       >
-        <Text fontSize="lg" fontWeight="semibold" color="orange.800" mb={2}>
+        <Text fontSize="lg" fontWeight="semibold" color="warning.fg" mb={2}>
           Profil aidant non configuré
         </Text>
-        <Text color="orange.700">
+        <Text color="warning.fg">
           Vous devez être ajouté comme aidant par un employeur pour accéder à ces paramètres.
           Une fois ajouté, vous pourrez compléter votre profil aidant ici.
         </Text>
@@ -363,12 +363,12 @@ export function CaregiverSection({ profileId }: CaregiverSectionProps) {
       {/* Bouton sauvegarder */}
       <Flex justify="flex-end" align="center" gap={4}>
         {errorMessage && (
-          <Text color="red.600" fontSize="sm" role="alert">
+          <Text color="danger.fg" fontSize="sm" role="alert">
             {errorMessage}
           </Text>
         )}
         {successMessage && (
-          <Text color="green.600" fontSize="sm" role="status">
+          <Text color="success.fg" fontSize="sm" role="status">
             {successMessage}
           </Text>
         )}

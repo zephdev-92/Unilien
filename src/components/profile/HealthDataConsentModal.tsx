@@ -63,15 +63,15 @@ export function HealthDataConsentModal({ isOpen, onClose, onConsent }: HealthDat
               <Stack gap={4}>
                 <Box
                   p={4}
-                  bg="orange.50"
+                  bg="warning.subtle"
                   borderRadius="10px"
                   borderWidth="1px"
-                  borderColor="orange.200"
+                  borderColor="warning.muted"
                 >
-                  <Text fontSize="sm" fontWeight="600" color="orange.800" mb={2}>
+                  <Text fontSize="sm" fontWeight="600" color="warning.fg" mb={2}>
                     Article 9 du RGPD — Données sensibles
                   </Text>
-                  <Text fontSize="sm" color="orange.700" lineHeight="1.6">
+                  <Text fontSize="sm" color="warning.fg" lineHeight="1.6">
                     Les informations que vous vous apprêtez à saisir (type de handicap,
                     besoins spécifiques, prestations PCH) sont des <strong>données de santé</strong> protégées
                     par le Règlement Général sur la Protection des Données.

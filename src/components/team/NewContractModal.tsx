@@ -122,8 +122,8 @@ export function NewContractModal({
                       />
 
                       {searchError && !showNewEmployeeForm && (
-                        <Box p={4} bg="orange.50" borderRadius="10px">
-                          <Text color="orange.700">{searchError}</Text>
+                        <Box p={4} bg="warning.subtle" borderRadius="10px">
+                          <Text color="warning.fg">{searchError}</Text>
                         </Box>
                       )}
 
@@ -215,8 +215,8 @@ export function NewContractModal({
                         )}
 
                         {createEmployeeError && (
-                          <Box p={3} bg="red.50" borderRadius="10px" role="alert">
-                            <Text fontSize="sm" color="red.700">{createEmployeeError}</Text>
+                          <Box p={3} bg="danger.subtle" borderRadius="10px" role="alert">
+                            <Text fontSize="sm" color="danger.fg">{createEmployeeError}</Text>
                           </Box>
                         )}
 
@@ -241,13 +241,13 @@ export function NewContractModal({
                       bg="accent.subtle"
                       borderRadius="12px"
                       borderWidth="1px"
-                      borderColor="green.200"
+                      borderColor="success.muted"
                       role="status"
                     >
-                      <Text fontWeight="semibold" color="green.800" mb={2}>
+                      <Text fontWeight="semibold" color="success.fg" mb={2}>
                         {foundEmployee.firstName} {foundEmployee.lastName} a été ajouté
                       </Text>
-                      <Text fontSize="sm" color="green.700" mb={4}>
+                      <Text fontSize="sm" color="success.fg" mb={4}>
                         {createdEmployee.invited
                           ? <>Une invitation a été envoyée à <strong>{createdEmployee.email}</strong>.</>
                           : <>Aucune invitation envoyée : vous pourrez l'inviter plus tard depuis sa fiche dans l'équipe.</>}
@@ -271,10 +271,10 @@ export function NewContractModal({
                     <Box p={4} bg="accent.subtle" borderRadius="10px">
                       <Flex justify="space-between" align="center">
                         <Box>
-                          <Text fontWeight="semibold" color="green.700">
+                          <Text fontWeight="semibold" color="success.fg">
                             Auxiliaire {createdEmployee ? 'ajouté' : 'trouvé'}
                           </Text>
-                          <Text fontSize="lg" color="green.800">
+                          <Text fontSize="lg" color="success.fg">
                             {foundEmployee.firstName} {foundEmployee.lastName}
                           </Text>
                         </Box>
@@ -370,8 +370,8 @@ export function NewContractModal({
                     )}
 
                     {submitError && (
-                      <Box p={4} bg="red.50" borderRadius="10px">
-                        <Text color="red.700">{submitError}</Text>
+                      <Box p={4} bg="danger.subtle" borderRadius="10px">
+                        <Text color="danger.fg">{submitError}</Text>
                       </Box>
                     )}
                   </Stack>

@@ -144,8 +144,8 @@ export function ProfilPanel({ profile, userRole }: ProfilPanelProps) {
       />
 
       {feedback && (
-        <Box px={4} py={3} borderRadius="md" bg={feedback.type === 'success' ? 'accent.subtle' : 'red.50'} borderWidth="1px" borderColor={feedback.type === 'success' ? 'green.200' : 'red.200'}>
-          <Text fontSize="sm" color={feedback.type === 'success' ? 'green.700' : 'red.700'}>{feedback.msg}</Text>
+        <Box px={4} py={3} borderRadius="md" bg={feedback.type === 'success' ? 'accent.subtle' : 'danger.subtle'} borderWidth="1px" borderColor={feedback.type === 'success' ? 'success.muted' : 'danger.muted'}>
+          <Text fontSize="sm" color={feedback.type === 'success' ? 'success.fg' : 'danger.fg'}>{feedback.msg}</Text>
         </Box>
       )}
 
@@ -176,7 +176,7 @@ export function ProfilPanel({ profile, userRole }: ProfilPanelProps) {
                 Changer la photo
               </GhostButton>
               {avatarUrl && (
-                <Button variant="ghost" size="sm" color="red.600" borderWidth="1.5px" borderColor="red.200" _hover={{ bg: 'red.50', borderColor: 'red.500' }} onClick={handleAvatarDelete} disabled={saving}>
+                <Button variant="ghost" size="sm" color="danger.fg" borderWidth="1.5px" borderColor="danger.muted" _hover={{ bg: 'danger.subtle', borderColor: 'red.500' }} onClick={handleAvatarDelete} disabled={saving}>
                   Supprimer
                 </Button>
               )}

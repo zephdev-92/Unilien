@@ -295,7 +295,7 @@ export function PersonalInfoSection({ profile, onSave, onAvatarChange }: Persona
             />
 
             {successMessage && (
-              <Text color="green.600" fontSize="sm" role="status" aria-live="polite">
+              <Text color="success.fg" fontSize="sm" role="status" aria-live="polite">
                 {successMessage}
               </Text>
             )}

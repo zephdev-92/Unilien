@@ -185,6 +185,7 @@ const config = defineConfig({
         },
         success: {
           subtle: { value: { _light: '{colors.success.50}', _dark: '#1A2E0A' } },
+          muted: { value: { _light: '#D6E2A8', _dark: '#2A4510' } },
           fg: { value: { _light: '{colors.success.700}', _dark: '{colors.success.500}' } },
         },
         warning: {

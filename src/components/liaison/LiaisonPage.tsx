@@ -475,17 +475,17 @@ export function LiaisonPage() {
     return (
       <DashboardLayout title="Messagerie">
         <Box
-          bg="orange.50"
+          bg="warning.subtle"
           borderRadius="12px"
           borderWidth="1px"
-          borderColor="orange.200"
+          borderColor="warning.muted"
           p={8}
           textAlign="center"
         >
-          <Text fontSize="xl" fontWeight="semibold" color="orange.800" mb={2}>
+          <Text fontSize="xl" fontWeight="semibold" color="warning.fg" mb={2}>
             Accès non autorisé
           </Text>
-          <Text color="orange.700">
+          <Text color="warning.fg">
             {profile.role === 'caregiver'
               ? "Vous n'avez pas la permission d'accéder à la messagerie. Contactez votre proche pour qu'il vous accorde cet accès."
               : "Vous n'avez pas accès à cette messagerie."}

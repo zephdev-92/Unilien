@@ -164,7 +164,7 @@ export function PushPermissionBanner({
 
           {/* Error message */}
           {error && (
-            <Text fontSize="sm" color="red.600" mb={2}>
+            <Text fontSize="sm" color="danger.fg" mb={2}>
               {error}
             </Text>
           )}

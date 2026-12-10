@@ -384,11 +384,11 @@ export function ContactPage() {
           <Box bg="accent.subtle" p={6} borderRadius="xl">
             <Flex gap={3} align="center" mb={2}>
               <Text fontSize="xl">⚡</Text>
-              <Text fontWeight="bold" color="green.800">
+              <Text fontWeight="bold" color="success.fg">
                 Réponse rapide
               </Text>
             </Flex>
-            <Text color="green.700" fontSize="sm">
+            <Text color="success.fg" fontSize="sm">
               Notre équipe s'engage à répondre à toutes les demandes sous 24 heures ouvrées.
             </Text>
           </Box>

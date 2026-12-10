@@ -195,8 +195,8 @@ export function CaregiverDashboard({ profile }: CaregiverDashboardProps) {
 
       {/* Erreur */}
       {error && (
-        <Box p={4} bg="red.50" borderRadius="10px">
-          <Text color="red.700">{error}</Text>
+        <Box p={4} bg="danger.subtle" borderRadius="10px">
+          <Text color="danger.fg">{error}</Text>
         </Box>
       )}
     </Stack>

@@ -187,7 +187,7 @@ export function Guard24hRecap({
         {nightInterventionsCount != null && nightInterventionsCount > 0 && (
           <Flex justify="space-between" align="center">
             <Text color="text.muted">Interventions nocturnes</Text>
-            <Text fontWeight="600" color={isRequalified ? 'orange.700' : 'text.default'}>
+            <Text fontWeight="600" color={isRequalified ? 'warning.fg' : 'text.default'}>
               {nightInterventionsCount}
               {isRequalified && ' · requalifiée'}
             </Text>

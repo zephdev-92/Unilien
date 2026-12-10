@@ -307,8 +307,8 @@ export function ShiftEditForm({
 
         {/* Erreur de soumission */}
         {submitError && (
-          <Box p={4} bg="red.50" borderRadius="10px">
-            <Text color="red.700">{submitError}</Text>
+          <Box p={4} bg="danger.subtle" borderRadius="10px">
+            <Text color="danger.fg">{submitError}</Text>
           </Box>
         )}
       </Stack>

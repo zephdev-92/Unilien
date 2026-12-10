@@ -44,7 +44,7 @@ export function AnalyticsSummaryCards({ data, isEmployer }: AnalyticsSummaryCard
       value: formatHoursCompact(totals.totalHours),
       sub: `Moy. ${formatHoursCompact(totals.avgHoursPerMonth)}/mois`,
       iconPath: 'M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16zm1-13h-2v6l5.25 3.15.75-1.23-4-2.42V7z',
-      iconBg: 'blue.50',
+      iconBg: 'brand.subtle',
       iconColor: 'blue.500',
     },
     {
@@ -60,7 +60,7 @@ export function AnalyticsSummaryCards({ data, isEmployer }: AnalyticsSummaryCard
       value: currentMonth ? formatHoursCompact(currentMonth.totalHours) : '0h',
       sub: hoursDiff > 0 ? `+${formatHoursCompact(hoursDiff)} vs mois dernier` : hoursDiff < 0 ? `${formatHoursCompact(hoursDiff)} vs mois dernier` : '= mois dernier',
       iconPath: 'M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z',
-      iconBg: 'blue.50',
+      iconBg: 'brand.subtle',
       iconColor: 'blue.500',
     },
     {
@@ -68,7 +68,7 @@ export function AnalyticsSummaryCards({ data, isEmployer }: AnalyticsSummaryCard
       value: `${avgPresence}%`,
       sub: avgPresence >= 90 ? 'Excellent' : avgPresence >= 70 ? 'Correct' : 'A ameliorer',
       iconPath: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
-      iconBg: avgPresence >= 90 ? 'accent.subtle' : 'orange.50',
+      iconBg: avgPresence >= 90 ? 'accent.subtle' : 'warning.subtle',
       iconColor: avgPresence >= 90 ? 'green.500' : 'orange.500',
     },
   ]

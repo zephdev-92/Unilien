@@ -40,9 +40,9 @@ export function ComplianceAlert({
       {/* Erreurs bloquantes */}
       {hasErrors && (
         <Box
-          bg="red.50"
+          bg="danger.subtle"
           borderWidth="1px"
-          borderColor="red.200"
+          borderColor="danger.muted"
           p={4}
           mb={hasWarnings ? 3 : 0}
         >
@@ -50,7 +50,7 @@ export function ComplianceAlert({
             <Text fontSize="xl" aria-hidden="true">
               🚫
             </Text>
-            <Text fontWeight="bold" color="red.700" fontSize="lg">
+            <Text fontWeight="bold" color="danger.fg" fontSize="lg">
               Intervention non conforme
             </Text>
             <Badge colorPalette="red" ml="auto">
@@ -69,16 +69,16 @@ export function ComplianceAlert({
       {/* Avertissements */}
       {hasWarnings && (
         <Box
-          bg="orange.50"
+          bg="warning.subtle"
           borderWidth="1px"
-          borderColor="orange.200"
+          borderColor="warning.muted"
           p={4}
         >
           <Flex align="center" gap={2} mb={2}>
             <Text fontSize="xl" aria-hidden="true">
               ⚠️
             </Text>
-            <Text fontWeight="bold" color="orange.700" fontSize="lg">
+            <Text fontWeight="bold" color="warning.fg" fontSize="lg">
               Attention
             </Text>
             <Badge colorPalette="orange" ml="auto">
@@ -122,7 +122,7 @@ function ErrorItem({ error }: { error: ComplianceError }) {
           bg="bg.surface"
           borderRadius="10px"
           borderWidth="1px"
-          borderColor="red.200"
+          borderColor="danger.muted"
           _hover={{ borderColor: 'red.400' }}
           _focusVisible={{
             outline: '2px solid',
@@ -130,10 +130,10 @@ function ErrorItem({ error }: { error: ComplianceError }) {
             outlineOffset: '2px',
           }}
         >
-          <Text color="red.800" fontWeight="medium">
+          <Text color="danger.fg" fontWeight="medium">
             {error.message}
           </Text>
-          <Text color="red.600" fontSize="sm" mt={1}>
+          <Text color="danger.fg" fontSize="sm" mt={1}>
             Cliquez pour voir la règle applicable
           </Text>
         </Box>
@@ -141,12 +141,12 @@ function ErrorItem({ error }: { error: ComplianceError }) {
       <Collapsible.Content>
         <Box
           p={3}
-          bg="red.100"
+          bg="danger.muted"
           borderRadius="10px"
           borderTopRadius={0}
           mt={-1}
         >
-          <Text fontSize="sm" color="red.700" fontStyle="italic">
+          <Text fontSize="sm" color="danger.fg" fontStyle="italic">
             📖 {error.rule}
           </Text>
         </Box>
@@ -168,7 +168,7 @@ function WarningItem({ warning }: { warning: ComplianceWarning }) {
           bg="bg.surface"
           borderRadius="10px"
           borderWidth="1px"
-          borderColor="orange.200"
+          borderColor="warning.muted"
           _hover={{ borderColor: 'orange.400' }}
           _focusVisible={{
             outline: '2px solid',
@@ -176,10 +176,10 @@ function WarningItem({ warning }: { warning: ComplianceWarning }) {
             outlineOffset: '2px',
           }}
         >
-          <Text color="orange.800" fontWeight="medium">
+          <Text color="warning.fg" fontWeight="medium">
             {warning.message}
           </Text>
-          <Text color="orange.600" fontSize="sm" mt={1}>
+          <Text color="warning.fg" fontSize="sm" mt={1}>
             Cliquez pour voir la règle applicable
           </Text>
         </Box>
@@ -187,12 +187,12 @@ function WarningItem({ warning }: { warning: ComplianceWarning }) {
       <Collapsible.Content>
         <Box
           p={3}
-          bg="orange.100"
+          bg="warning.muted"
           borderRadius="10px"
           borderTopRadius={0}
           mt={-1}
         >
-          <Text fontSize="sm" color="orange.700" fontStyle="italic">
+          <Text fontSize="sm" color="warning.fg" fontStyle="italic">
             📖 {warning.rule}
           </Text>
         </Box>

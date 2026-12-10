@@ -453,7 +453,7 @@ export function ShiftDetailModal({
           </AccessibleButton>
         )}
         {canValidate && hasValidated && (
-          <Text fontSize="sm" color="green.600" alignSelf="center">Vous avez validé cette intervention</Text>
+          <Text fontSize="sm" color="success.fg" alignSelf="center">Vous avez validé cette intervention</Text>
         )}
         {FEATURES.clockIn && userRole === 'employee' && shift && shift.status === 'planned' && (
           <PrimaryButton onClick={() => navigate('/suivi-des-heures')} accessibleLabel="Aller au pointage pour cette intervention">

@@ -57,8 +57,8 @@ export function ShiftHoursSummary({
             </Flex>
             {isRequalified && (
               <Flex justify="space-between">
-                <Text fontSize="sm" color="orange.700" fontWeight="medium">Requalifié travail effectif</Text>
-                <Text fontSize="sm" fontWeight="bold" color="orange.700">{formatHoursCompact(durationHours)}</Text>
+                <Text fontSize="sm" color="warning.fg" fontWeight="medium">Requalifié travail effectif</Text>
+                <Text fontSize="sm" fontWeight="bold" color="warning.fg">{formatHoursCompact(durationHours)}</Text>
               </Flex>
             )}
             {nightInterventionsCount > 0 && hasNightHours && (

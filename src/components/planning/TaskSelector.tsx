@@ -479,7 +479,7 @@ export function TaskSelector({ value, onChange, prefillFromSettings = false }: T
                   as="button" type="button"
                   fontSize="xs" color="red.400" px={1}
                   onClick={() => removeCustomTask(task)}
-                  _hover={{ color: 'red.600' }}
+                  _hover={{ color: 'danger.fg' }}
                   aria-label={`Retirer la tâche ${task}`}
                 >&#10005;</Box>
               </Flex>

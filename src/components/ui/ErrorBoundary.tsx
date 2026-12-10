@@ -61,17 +61,17 @@ export class ErrorBoundary extends Component<Props, State> {
             {import.meta.env.DEV && this.state.error && (
               <Box
                 w="100%"
-                bg="red.50"
+                bg="danger.subtle"
                 border="1px solid"
-                borderColor="red.200"
+                borderColor="danger.muted"
                 borderRadius="10px"
                 p={4}
                 textAlign="left"
               >
-                <Text fontWeight="bold" color="red.700" mb={1}>
+                <Text fontWeight="bold" color="danger.fg" mb={1}>
                   {this.state.error.name}: {this.state.error.message}
                 </Text>
-                <Text fontSize="sm" color="red.600" whiteSpace="pre-wrap">
+                <Text fontSize="sm" color="danger.fg" whiteSpace="pre-wrap">
                   {this.state.error.stack?.split('\n').slice(1, 5).join('\n')}
                 </Text>
               </Box>

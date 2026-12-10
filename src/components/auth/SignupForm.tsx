@@ -201,7 +201,7 @@ export function SignupForm() {
               {localError.includes('déjà associée') && (
                 <>
                   {' '}
-                  <Link asChild color="red.700" fontWeight="600" textDecoration="underline">
+                  <Link asChild color="danger.fg" fontWeight="600" textDecoration="underline">
                     <RouterLink to="/connexion">Se connecter</RouterLink>
                   </Link>
                 </>

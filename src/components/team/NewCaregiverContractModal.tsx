@@ -123,15 +123,15 @@ export function NewCaregiverContractModal({
 
                   {/* Info contextuelle */}
                   {isVoluntary ? (
-                    <Box p={4} bg="orange.50" borderRadius="10px">
-                      <Text fontSize="sm" color="orange.700">
+                    <Box p={4} bg="warning.subtle" borderRadius="10px">
+                      <Text fontSize="sm" color="warning.fg">
                         L'aidant intervient bénévolement. Aucun dédommagement ne sera calculé.
                         Les interventions seront tout de même planifiées et suivies.
                       </Text>
                     </Box>
                   ) : (
-                    <Box p={4} bg="blue.50" borderRadius="10px">
-                      <Text fontSize="sm" color="blue.700">
+                    <Box p={4} bg="brand.subtle" borderRadius="10px">
+                      <Text fontSize="sm" color="brand.fg">
                         Le dédommagement aidant PCH est fixé par la CNSA.
                         L'aidant n'est pas salarié mais est indemnisé via la PCH.
                       </Text>
@@ -177,8 +177,8 @@ export function NewCaregiverContractModal({
                   )}
 
                   {submitError && (
-                    <Box p={4} bg="red.50" borderRadius="10px">
-                      <Text color="red.700">{submitError}</Text>
+                    <Box p={4} bg="danger.subtle" borderRadius="10px">
+                      <Text color="danger.fg">{submitError}</Text>
                     </Box>
                   )}
                 </Stack>

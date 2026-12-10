@@ -85,8 +85,8 @@ export function NotificationsPanel({ userId }: { userId: string }) {
         <Card.Body p={4}>
           <VStack gap={0} align="stretch">
             {!pushAvailable && (
-              <Box px={4} py={3} mb={3} borderRadius="md" bg="orange.50" borderWidth="1px" borderColor="orange.200">
-                <Text fontSize="sm" color="orange.700">
+              <Box px={4} py={3} mb={3} borderRadius="md" bg="warning.subtle" borderWidth="1px" borderColor="warning.muted">
+                <Text fontSize="sm" color="warning.fg">
                   {!isSupported
                     ? 'Votre navigateur ne supporte pas les notifications push.'
                     : 'Les notifications push ne sont pas encore configurées sur le serveur.'}
@@ -94,15 +94,15 @@ export function NotificationsPanel({ userId }: { userId: string }) {
               </Box>
             )}
             {pushDenied && (
-              <Box px={4} py={3} mb={3} borderRadius="md" bg="red.50" borderWidth="1px" borderColor="red.200">
-                <Text fontSize="sm" color="red.700">
+              <Box px={4} py={3} mb={3} borderRadius="md" bg="danger.subtle" borderWidth="1px" borderColor="danger.muted">
+                <Text fontSize="sm" color="danger.fg">
                   Les notifications sont bloquées par votre navigateur. Autorisez-les dans les paramètres de votre navigateur pour ce site.
                 </Text>
               </Box>
             )}
             {pushError && (
-              <Box px={4} py={3} mb={3} borderRadius="md" bg="red.50" borderWidth="1px" borderColor="red.200">
-                <Text fontSize="sm" color="red.700">{pushError}</Text>
+              <Box px={4} py={3} mb={3} borderRadius="md" bg="danger.subtle" borderWidth="1px" borderColor="danger.muted">
+                <Text fontSize="sm" color="danger.fg">{pushError}</Text>
               </Box>
             )}
             <ToggleRow

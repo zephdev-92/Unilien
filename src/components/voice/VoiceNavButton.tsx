@@ -97,8 +97,8 @@ export function VoiceNavButton() {
           )}
 
           {error && (
-            <Box mb={3} p={2} bg="red.50" borderRadius="sm" borderWidth="1px" borderColor="red.200">
-              <Text fontSize="xs" color="red.700" role="alert">{error}</Text>
+            <Box mb={3} p={2} bg="danger.subtle" borderRadius="sm" borderWidth="1px" borderColor="danger.muted">
+              <Text fontSize="xs" color="danger.fg" role="alert">{error}</Text>
             </Box>
           )}
 

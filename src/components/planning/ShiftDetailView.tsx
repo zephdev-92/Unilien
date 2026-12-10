@@ -205,8 +205,8 @@ export function ShiftDetailView({
                       as="span"
                       fontSize="12px"
                       fontWeight="600"
-                      color={shoppingCount === 0 ? 'orange.600' : 'brand.500'}
-                      bg={shoppingCount === 0 ? 'orange.50' : 'brand.subtle'}
+                      color={shoppingCount === 0 ? 'warning.fg' : 'brand.500'}
+                      bg={shoppingCount === 0 ? 'warning.subtle' : 'brand.subtle'}
                       px={2}
                       py="2px"
                       borderRadius="full"
@@ -304,15 +304,15 @@ export function ShiftDetailView({
 
       {/* Erreur */}
       {submitError && (
-        <Box p={4} bg="red.50" borderRadius="10px" mt={3}>
-          <Text color="red.700">{submitError}</Text>
+        <Box p={4} bg="danger.subtle" borderRadius="10px" mt={3}>
+          <Text color="danger.fg">{submitError}</Text>
         </Box>
       )}
 
       {/* Confirmation de suppression */}
       {showDeleteConfirm && (
-        <Box p={4} bg="red.50" borderRadius="10px" borderWidth="1px" borderColor="red.200" mt={3}>
-          <Text fontWeight="medium" color="red.800" mb={3}>
+        <Box p={4} bg="danger.subtle" borderRadius="10px" borderWidth="1px" borderColor="danger.muted" mt={3}>
+          <Text fontWeight="medium" color="danger.fg" mb={3}>
             Êtes-vous sûr de vouloir supprimer cette intervention ?
           </Text>
           <Flex gap={2}>

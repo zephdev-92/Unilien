@@ -276,8 +276,8 @@ export function EditCaregiverModal({
                 <Box p={6}>
                   {/* Erreur */}
                   {error && (
-                    <Box bg="red.50" borderWidth="1px" borderColor="red.200" borderRadius="10px" p={3} mb={4}>
-                      <Text color="red.700" fontSize="sm">{error}</Text>
+                    <Box bg="danger.subtle" borderWidth="1px" borderColor="danger.muted" borderRadius="10px" p={3} mb={4}>
+                      <Text color="danger.fg" fontSize="sm">{error}</Text>
                     </Box>
                   )}
 
@@ -286,8 +286,8 @@ export function EditCaregiverModal({
                     <Stack gap={4}>
                       {/* Info permissions verrouillées */}
                       {permissionsLocked && (
-                        <Box bg="blue.50" borderWidth="1px" borderColor="blue.200" borderRadius="10px" p={4}>
-                          <Text color="blue.700" fontSize="sm">
+                        <Box bg="brand.subtle" borderWidth="1px" borderColor="brand.muted" borderRadius="10px" p={4}>
+                          <Text color="brand.fg" fontSize="sm">
                             Les permissions sont verrouillées en raison du statut juridique (tuteur/curateur).
                           </Text>
                         </Box>

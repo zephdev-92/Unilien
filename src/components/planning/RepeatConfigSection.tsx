@@ -170,7 +170,7 @@ export function RepeatConfigSection({
             )}
 
             {generatedDates.length === 0 && (
-              <Text fontSize="sm" color="orange.600">
+              <Text fontSize="sm" color="warning.fg">
                 Aucune occurrence générée — vérifiez la configuration.
               </Text>
             )}

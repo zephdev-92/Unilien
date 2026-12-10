@@ -470,10 +470,10 @@ export function PayslipSection({ employerId, searchTerm = '' }: Props) {
                   <Box
                     borderWidth="2px"
                     borderStyle="dashed"
-                    borderColor={fileError ? 'red.500' : selectedFile ? 'green.300' : 'border.default'}
+                    borderColor={fileError ? 'red.500' : selectedFile ? 'success.muted' : 'border.default'}
                     borderRadius="12px"
                     p={4}
-                    bg={fileError ? 'red.50' : selectedFile ? 'accent.subtle' : 'bg.page'}
+                    bg={fileError ? 'danger.subtle' : selectedFile ? 'accent.subtle' : 'bg.page'}
                     transition="all 0.2s"
                   >
                     {!selectedFile ? (
@@ -501,7 +501,7 @@ export function PayslipSection({ employerId, searchTerm = '' }: Props) {
                     ) : (
                       <Flex justify="space-between" align="center">
                         <Flex align="center" gap={2}>
-                          <Box color="green.600">
+                          <Box color="success.fg">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                               <polyline points="14 2 14 8 20 8" />
@@ -524,7 +524,7 @@ export function PayslipSection({ employerId, searchTerm = '' }: Props) {
                       </Flex>
                     )}
                   </Box>
-                  {fileError && <Text fontSize="sm" color="red.600" mt={2}>{fileError}</Text>}
+                  {fileError && <Text fontSize="sm" color="danger.fg" mt={2}>{fileError}</Text>}
                 </Box>
 
                 {dialogError && (

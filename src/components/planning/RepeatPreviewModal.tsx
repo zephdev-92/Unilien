@@ -113,7 +113,7 @@ export function RepeatPreviewModal({
                 <Text fontSize="sm" color="text.muted">
                   {validOccurrences.length} intervention{validOccurrences.length > 1 ? 's' : ''} valide{validOccurrences.length > 1 ? 's' : ''}
                   {blockedCount > 0 && (
-                    <Text as="span" color="red.600">
+                    <Text as="span" color="danger.fg">
                       {' '}· {blockedCount} bloquée{blockedCount > 1 ? 's' : ''} (conflits)
                     </Text>
                   )}
@@ -159,10 +159,10 @@ function OccurrenceRow({ result }: { result: OccurrenceResult }) {
       justify="space-between"
       p={3}
       borderRadius="10px"
-      bg={blocked ? 'red.50' : complianceResult.warnings.length > 0 ? 'orange.50' : 'accent.subtle'}
+      bg={blocked ? 'danger.subtle' : complianceResult.warnings.length > 0 ? 'warning.subtle' : 'accent.subtle'}
       opacity={blocked ? 0.7 : 1}
     >
-      <Text fontSize="sm" fontWeight="medium" color={blocked ? 'red.700' : 'gray.700'}>
+      <Text fontSize="sm" fontWeight="medium" color={blocked ? 'danger.fg' : 'gray.700'}>
         {dateLabel}
       </Text>
       <Flex gap={2} align="center">

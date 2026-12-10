@@ -271,7 +271,7 @@ export function ComplianceDashboard({ employerId, showHelp: showHelpProp, onShow
               </Flex>
               <Flex gap={6} textAlign="center">
                 <Box>
-                  <Text fontSize="2xl" fontWeight="bold" color="green.600">
+                  <Text fontSize="2xl" fontWeight="bold" color="success.fg">
                     {overview.summary.compliant}
                   </Text>
                   <Text fontSize="xs" color="text.muted">
@@ -279,7 +279,7 @@ export function ComplianceDashboard({ employerId, showHelp: showHelpProp, onShow
                   </Text>
                 </Box>
                 <Box>
-                  <Text fontSize="2xl" fontWeight="bold" color="red.600">
+                  <Text fontSize="2xl" fontWeight="bold" color="danger.fg">
                     {overview.summary.critical}
                   </Text>
                   <Text fontSize="xs" color="text.muted">
@@ -287,7 +287,7 @@ export function ComplianceDashboard({ employerId, showHelp: showHelpProp, onShow
                   </Text>
                 </Box>
                 <Box>
-                  <Text fontSize="2xl" fontWeight="bold" color="orange.600">
+                  <Text fontSize="2xl" fontWeight="bold" color="warning.fg">
                     {overview.summary.warnings}
                   </Text>
                   <Text fontSize="xs" color="text.muted">
@@ -498,8 +498,8 @@ function AlertCard({
       gap={4}
       borderWidth="1px"
       borderRadius="12px"
-      borderColor={isDanger ? 'red.200' : 'orange.200'}
-      bg={isDanger ? 'red.50' : 'orange.50'}
+      borderColor={isDanger ? 'danger.muted' : 'warning.muted'}
+      bg={isDanger ? 'danger.subtle' : 'warning.subtle'}
       align="flex-start"
     >
       <Flex
@@ -622,9 +622,9 @@ function CheckGroupCard({ group }: { group: CheckGroup }) {
 
 function CheckStatusIcon({ status }: { status: 'ok' | 'error' | 'warn' }) {
   const config = {
-    ok: { bg: 'green.100', color: 'green.600' },
-    error: { bg: 'red.100', color: 'red.600' },
-    warn: { bg: 'orange.100', color: 'orange.600' },
+    ok: { bg: 'success.subtle', color: 'success.fg' },
+    error: { bg: 'danger.muted', color: 'danger.fg' },
+    warn: { bg: 'warning.muted', color: 'warning.fg' },
   }
   const { bg, color } = config[status]
 

@@ -329,7 +329,7 @@ export function StatsWidget({ userRole, profileId, employerId }: StatsWidgetProp
               fontWeight="medium"
               color={
                 stat.changeType === 'negative'
-                  ? 'red.600'
+                  ? 'danger.fg'
                   : 'accent.500'
               }
               mt={1}
