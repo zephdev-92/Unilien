@@ -120,6 +120,7 @@ export interface ContractDbRow {
   pch_hourly_rate: number | null
   caregiver_status: CaregiverContractStatus | null
   status: 'active' | 'terminated' | 'suspended'
+  calendar_color?: string | null
   created_at: string
   updated_at: string
 }

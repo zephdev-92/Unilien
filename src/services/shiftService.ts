@@ -30,6 +30,7 @@ export async function getShifts(
         employee_id,
         caregiver_id,
         contract_category,
+        calendar_color,
         employee:employees!employee_id(
           profile:profiles!profile_id(
             first_name,
@@ -95,11 +96,15 @@ export async function getShifts(
       employee_id?: string | null
       caregiver_id?: string | null
       contract_category?: string
+      calendar_color?: string | null
       employee?: { profile?: { first_name?: string; last_name?: string; avatar_url?: string } | null } | null
       caregiver_profile?: { first_name?: string; last_name?: string; avatar_url?: string } | null
     } | null
     if (contractJoin?.employee_id) {
       shift.employeeId = contractJoin.employee_id
+    }
+    if (contractJoin?.calendar_color) {
+      shift.employeeColor = contractJoin.calendar_color
     }
     if (contractJoin?.employee?.profile) {
       const p = contractJoin.employee.profile

@@ -201,20 +201,23 @@ interface MonthShiftCardProps {
 function MonthShiftCard({ shift, isContinuation, onClick }: MonthShiftCardProps) {
   const shopping = getShoppingState(shift.tasks)
   const showShoppingReminder = shopping.hasCoursesTask && shopping.itemCount === 0 && !isContinuation
+  // Couleur de l'auxiliaire si choisie ; annulé/absent gardent leur couleur de statut
+  const isMissed = shift.status === 'cancelled' || shift.status === 'absent'
+  const palette = shift.employeeColor && !isMissed ? shift.employeeColor : statusColors[shift.status]
 
   return (
     <Box
       position="relative"
       px={1}
       py={0.5}
-      bg={`${statusColors[shift.status]}.100`}
+      bg={`${palette}.subtle`}
       borderRadius="sm"
       borderLeftWidth="2px"
-      borderLeftColor={`${statusColors[shift.status]}.500`}
+      borderLeftColor={`${palette}.solid`}
       borderLeftStyle={isContinuation ? 'dashed' : 'solid'}
       cursor="pointer"
       transition="all 0.2s"
-      _hover={{ bg: `${statusColors[shift.status]}.200` }}
+      _hover={{ bg: `${palette}.muted` }}
       onClick={onClick}
       role="button"
       tabIndex={0}
@@ -238,7 +241,7 @@ function MonthShiftCard({ shift, isContinuation, onClick }: MonthShiftCardProps)
           aria-label="Liste de courses à compléter"
         />
       )}
-      <Text fontSize="2xs" fontWeight="medium" color={`${statusColors[shift.status]}.700`} lineClamp={1}>
+      <Text fontSize="2xs" fontWeight="medium" color={`${palette}.fg`} lineClamp={1}>
         {isContinuation ? `...${shift.endTime}` : `${shift.startTime}-${shift.endTime}`}
       </Text>
     </Box>

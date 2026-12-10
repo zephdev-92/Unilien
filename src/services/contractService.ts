@@ -53,6 +53,8 @@ interface ContractUpdateData {
   caregiverStatus?: CaregiverContractStatus
   status?: 'active' | 'terminated' | 'suspended'
   endDate?: Date
+  /** null = retirer la couleur */
+  calendarColor?: string | null
 }
 
 // ============================================================
@@ -328,6 +330,9 @@ export async function updateContract(
   if (updates.endDate !== undefined) {
     dbUpdates.end_date = updates.endDate.toISOString().split('T')[0]
   }
+  if (updates.calendarColor !== undefined) {
+    dbUpdates.calendar_color = updates.calendarColor
+  }
 
   dbUpdates.updated_at = new Date().toISOString()
 
@@ -595,6 +600,7 @@ function mapContractFromDb(data: ContractDbRow): Contract {
     pchHourlyRate: data.pch_hourly_rate ?? undefined,
     caregiverStatus: data.caregiver_status ?? undefined,
     status: data.status,
+    calendarColor: data.calendar_color ?? undefined,
     createdAt: new Date(data.created_at),
     updatedAt: new Date(data.updated_at),
   }

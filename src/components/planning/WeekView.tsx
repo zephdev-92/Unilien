@@ -299,7 +299,10 @@ export function WeekView({ weekStart, shifts, absences = [], userRole, onShiftCl
               {/* Shift blocks positionnés en absolu */}
               {dayShifts.map(({ shift, isContinuation }) => {
                 const style = getBlockStyle(shift.startTime, shift.endTime, isContinuation)
-                const colors = SHIFT_BG[shift.shiftType] ?? SHIFT_BG.effective
+                // Couleur choisie pour l'auxiliaire, sinon couleur du type d'intervention
+                const colors = shift.employeeColor
+                  ? { bg: `${shift.employeeColor}.subtle`, border: `${shift.employeeColor}.solid` }
+                  : SHIFT_BG[shift.shiftType] ?? SHIFT_BG.effective
                 const shopping = getShoppingState(shift.tasks)
                 const showShoppingReminder = shopping.hasCoursesTask && shopping.itemCount === 0 && !isContinuation
 

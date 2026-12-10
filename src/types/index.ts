@@ -179,6 +179,8 @@ export interface Contract {
   pchHourlyRate?: number
   caregiverStatus?: CaregiverContractStatus
   status: 'active' | 'terminated' | 'suspended'
+  /** Couleur de l'auxiliaire sur le calendrier (palette Chakra, cf. CALENDAR_COLORS) */
+  calendarColor?: string
   createdAt: Date
   updatedAt: Date
 }
@@ -200,6 +202,7 @@ export interface Shift {
   employeeId?: string // Disponible quand le shift est chargé avec JOIN contract
   employeeName?: string // Disponible quand le shift est chargé avec JOIN contract+profile
   employeeAvatarUrl?: string // Avatar de l'employé (JOIN contract+profile)
+  employeeColor?: string // Couleur calendrier du contrat (JOIN contract, employeur)
   date: Date
   startTime: string
   endTime: string
