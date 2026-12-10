@@ -217,6 +217,7 @@ export interface Shift {
   validatedByEmployer: boolean
   validatedByEmployee: boolean
   lateEntry?: boolean
+  replacesShiftId?: string // Remplacement d'absence : intervention annulée couverte
   createdAt: Date
   updatedAt: Date
 }

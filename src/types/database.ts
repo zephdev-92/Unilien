@@ -188,6 +188,7 @@ export interface ShiftDbRow {
   validated_by_employer: boolean
   validated_by_employee: boolean
   late_entry: boolean | null
+  replaces_shift_id: string | null // Remplacement d'absence : intervention annulée couverte
   created_at: string
   updated_at: string
 }

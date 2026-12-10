@@ -149,6 +149,7 @@ export async function createShift(
     isRequalified?: boolean
     effectiveHours?: number
     guardSegments?: GuardSegment[]
+    replacesShiftId?: string
   }
 ): Promise<Shift | null> {
   // Pour guard_24h : breakDuration = somme des breakMinutes des segments effectifs
@@ -173,6 +174,7 @@ export async function createShift(
       is_requalified: shiftData.isRequalified ?? false,
       effective_hours: shiftData.effectiveHours ?? null,
       guard_segments: shiftData.guardSegments ?? null,
+      replaces_shift_id: shiftData.replacesShiftId ?? null,
       status: 'planned',
       computed_pay: {},
       validated_by_employer: false,
@@ -456,6 +458,7 @@ function mapShiftFromDb(data: ShiftDbRow): Shift {
     guardSegments: data.guard_segments ?? undefined,
     status: data.status,
     lateEntry: data.late_entry ?? false,
+    replacesShiftId: data.replaces_shift_id ?? undefined,
     computedPay: data.computed_pay || {
       basePay: 0,
       sundayMajoration: 0,
