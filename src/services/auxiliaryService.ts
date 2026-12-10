@@ -244,6 +244,7 @@ function mapContractFromDb(data: ContractDbRow): Contract {
     weeklyHours: data.weekly_hours,
     hourlyRate: data.hourly_rate,
     status: data.status,
+    calendarColor: data.calendar_color ?? undefined,
     createdAt: new Date(data.created_at),
     updatedAt: new Date(data.updated_at),
   }

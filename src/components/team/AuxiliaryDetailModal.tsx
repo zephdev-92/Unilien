@@ -28,6 +28,7 @@ import {
   type AuxiliaryWithDetails,
 } from '@/services/auxiliaryService'
 import { PendingInvitationPanel } from './PendingInvitationPanel'
+import { CalendarColorPicker } from './CalendarColorPicker'
 
 interface AuxiliaryDetailModalProps {
   isOpen: boolean
@@ -51,6 +52,7 @@ export function AuxiliaryDetailModal({
   const [confirmTerminate, setConfirmTerminate] = useState(false)
   const [isSuspending, setIsSuspending] = useState(false)
   const [isResuming, setIsResuming] = useState(false)
+  const [isSavingColor, setIsSavingColor] = useState(false)
 
   // Valeurs d'édition
   const [weeklyHours, setWeeklyHours] = useState(0)
@@ -91,6 +93,21 @@ export function AuxiliaryDetailModal({
       toaster.error({ title: 'Erreur lors de la mise à jour du contrat' })
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const handleColorChange = async (calendarColor: string | null) => {
+    if (!details) return
+    setIsSavingColor(true)
+    try {
+      await updateContract(contractId, { calendarColor })
+      setDetails({ ...details, contract: { ...details.contract, calendarColor: calendarColor ?? undefined } })
+      onUpdate()
+    } catch (error) {
+      logger.error('Erreur mise à jour couleur:', error)
+      toaster.error({ title: 'Erreur lors du changement de couleur' })
+    } finally {
+      setIsSavingColor(false)
     }
   }
 
@@ -223,6 +240,14 @@ export function AuxiliaryDetailModal({
                         </Flex>
                       </Box>
                     </Flex>
+
+                    <Box mt={4}>
+                      <CalendarColorPicker
+                        value={details.contract.calendarColor}
+                        onChange={handleColorChange}
+                        disabled={isSavingColor}
+                      />
+                    </Box>
 
                     {/* Statistiques */}
                     <Flex gap={6} mt={4} pt={4} borderTopWidth="1px" borderColor="border.default">
