@@ -247,8 +247,8 @@ export function ContactPage() {
                     placeholder="Décrivez votre demande..."
                     rows={5}
                     borderWidth="2px"
-                    borderColor={errors.message ? 'red.500' : 'gray.200'}
-                    _hover={{ borderColor: errors.message ? 'red.500' : 'gray.300' }}
+                    borderColor={errors.message ? 'red.500' : 'border.default'}
+                    _hover={{ borderColor: errors.message ? 'red.500' : 'border.strong' }}
                     _focus={{ borderColor: 'brand.500', boxShadow: '0 0 0 1px var(--chakra-colors-brand-500)' }}
                     {...register('message')}
                   />
