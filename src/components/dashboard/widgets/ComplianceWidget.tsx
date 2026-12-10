@@ -113,8 +113,8 @@ function AlertSummaryList({ employees }: { employees: EmployeeComplianceStatus[]
   })
 
   const alertColors: Record<string, { bg: string; border: string; icon: string }> = {
-    critical: { bg: 'red.50', border: 'red.400', icon: 'red.600' },
-    warning: { bg: 'orange.50', border: 'orange.400', icon: 'orange.600' },
+    critical: { bg: 'danger.subtle', border: 'red.400', icon: 'danger.fg' },
+    warning: { bg: 'warning.subtle', border: 'orange.400', icon: 'warning.fg' },
   }
 
   if (allAlerts.length === 0) {
@@ -129,16 +129,16 @@ function AlertSummaryList({ employees }: { employees: EmployeeComplianceStatus[]
         borderLeftColor="green.400"
         role="status"
       >
-        <Box color="green.600" flexShrink={0}>
+        <Box color="success.fg" flexShrink={0}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="18" height="18">
             <polyline points="20 6 9 17 4 12" />
           </svg>
         </Box>
         <Box>
-          <Text fontSize="sm" fontWeight="semibold" color="green.800">
+          <Text fontSize="sm" fontWeight="semibold" color="success.fg">
             Convention respectee
           </Text>
-          <Text fontSize="xs" color="green.700">
+          <Text fontSize="xs" color="success.fg">
             Planning de la semaine conforme.
           </Text>
         </Box>

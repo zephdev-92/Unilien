@@ -91,7 +91,7 @@ export function PlanningSidebar({
               bg={statusFilter === opt.value ? 'blue.500' : 'gray.100'}
               color={statusFilter === opt.value ? 'white' : 'gray.700'}
               cursor="pointer"
-              _hover={{ bg: statusFilter === opt.value ? 'blue.600' : 'gray.200' }}
+              _hover={{ bg: statusFilter === opt.value ? 'brand.fg' : 'gray.200' }}
               onClick={() => onStatusFilterChange(opt.value)}
             >
               {opt.label}
@@ -124,10 +124,10 @@ export function PlanningSidebar({
               fontSize="xs"
               fontWeight="medium"
               textAlign="left"
-              bg={typeFilter === opt.value ? 'blue.50' : 'transparent'}
-              color={typeFilter === opt.value ? 'blue.700' : 'gray.600'}
+              bg={typeFilter === opt.value ? 'brand.subtle' : 'transparent'}
+              color={typeFilter === opt.value ? 'brand.fg' : 'gray.600'}
               cursor="pointer"
-              _hover={{ bg: typeFilter === opt.value ? 'blue.100' : 'gray.50' }}
+              _hover={{ bg: typeFilter === opt.value ? 'brand.muted' : 'gray.50' }}
               onClick={() => onTypeFilterChange(opt.value)}
             >
               {opt.label}
@@ -159,10 +159,10 @@ export function PlanningSidebar({
               fontSize="xs"
               fontWeight="medium"
               textAlign="left"
-              bg={employeeFilter === null ? 'blue.50' : 'transparent'}
-              color={employeeFilter === null ? 'blue.700' : 'gray.600'}
+              bg={employeeFilter === null ? 'brand.subtle' : 'transparent'}
+              color={employeeFilter === null ? 'brand.fg' : 'gray.600'}
               cursor="pointer"
-              _hover={{ bg: employeeFilter === null ? 'blue.100' : 'gray.50' }}
+              _hover={{ bg: employeeFilter === null ? 'brand.muted' : 'gray.50' }}
               onClick={() => onEmployeeFilterChange(null)}
             >
               Tous ({shifts.length})
@@ -177,9 +177,9 @@ export function PlanningSidebar({
                 px={3}
                 py={2}
                 borderRadius="10px"
-                bg={employeeFilter === emp.id ? 'blue.50' : 'transparent'}
+                bg={employeeFilter === emp.id ? 'brand.subtle' : 'transparent'}
                 cursor="pointer"
-                _hover={{ bg: employeeFilter === emp.id ? 'blue.100' : 'gray.50' }}
+                _hover={{ bg: employeeFilter === emp.id ? 'brand.muted' : 'gray.50' }}
                 onClick={() => onEmployeeFilterChange(emp.id)}
               >
                 <Avatar.Root size="xs">
@@ -188,7 +188,7 @@ export function PlanningSidebar({
                 <Text
                   fontSize="xs"
                   fontWeight={employeeFilter === emp.id ? 'semibold' : 'medium'}
-                  color={employeeFilter === emp.id ? 'blue.700' : 'gray.700'}
+                  color={employeeFilter === emp.id ? 'brand.fg' : 'gray.700'}
                   flex={1}
                   textAlign="left"
                 >

@@ -37,7 +37,7 @@ export function ShiftCard({
       bg={completed ? 'gray.50' : 'white'}
       borderRadius="12px"
       borderWidth="1px"
-      borderColor={completed ? 'gray.200' : 'blue.200'}
+      borderColor={completed ? 'gray.200' : 'brand.muted'}
       borderLeftWidth="4px"
       borderLeftColor={completed ? 'green.400' : 'blue.400'}
     >

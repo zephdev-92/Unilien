@@ -69,7 +69,7 @@ export function PendingInvitationPanel({ employerId, employeeId, email, onInvite
         />
 
         {error && (
-          <Text fontSize="sm" color="red.700" role="alert">{error}</Text>
+          <Text fontSize="sm" color="danger.fg" role="alert">{error}</Text>
         )}
 
         <Flex gap={2} flexWrap="wrap">

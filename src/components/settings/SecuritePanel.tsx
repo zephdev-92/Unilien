@@ -73,8 +73,8 @@ export function SecuritePanel() {
       />
 
       {feedback && (
-        <Box px={4} py={3} borderRadius="md" bg={feedback.type === 'success' ? 'accent.subtle' : 'red.50'} borderWidth="1px" borderColor={feedback.type === 'success' ? 'green.200' : 'red.200'}>
-          <Text fontSize="sm" color={feedback.type === 'success' ? 'green.700' : 'red.700'}>{feedback.msg}</Text>
+        <Box px={4} py={3} borderRadius="md" bg={feedback.type === 'success' ? 'accent.subtle' : 'danger.subtle'} borderWidth="1px" borderColor={feedback.type === 'success' ? 'success.muted' : 'danger.muted'}>
+          <Text fontSize="sm" color={feedback.type === 'success' ? 'success.fg' : 'danger.fg'}>{feedback.msg}</Text>
         </Box>
       )}
 
@@ -275,14 +275,14 @@ function DangerZone() {
   }
 
   return (
-    <Card.Root borderRadius="md" borderWidth="1px" borderColor="red.200" boxShadow="sm">
-      <Card.Header px={4} py={3} bg="red.50" borderBottomWidth="1px" borderColor="red.200">
-        <Card.Title fontFamily="heading" fontSize="lg" fontWeight="700" color="red.600">Zone de danger</Card.Title>
+    <Card.Root borderRadius="md" borderWidth="1px" borderColor="danger.muted" boxShadow="sm">
+      <Card.Header px={4} py={3} bg="danger.subtle" borderBottomWidth="1px" borderColor="danger.muted">
+        <Card.Title fontFamily="heading" fontSize="lg" fontWeight="700" color="danger.fg">Zone de danger</Card.Title>
       </Card.Header>
       <Card.Body p={4}>
         {dangerFeedback && (
-          <Box mb={4} px={4} py={3} borderRadius="md" bg={dangerFeedback.type === 'success' ? 'accent.subtle' : 'red.50'} borderWidth="1px" borderColor={dangerFeedback.type === 'success' ? 'green.200' : 'red.200'}>
-            <Text fontSize="sm" color={dangerFeedback.type === 'success' ? 'green.700' : 'red.700'}>{dangerFeedback.msg}</Text>
+          <Box mb={4} px={4} py={3} borderRadius="md" bg={dangerFeedback.type === 'success' ? 'accent.subtle' : 'danger.subtle'} borderWidth="1px" borderColor={dangerFeedback.type === 'success' ? 'success.muted' : 'danger.muted'}>
+            <Text fontSize="sm" color={dangerFeedback.type === 'success' ? 'success.fg' : 'danger.fg'}>{dangerFeedback.msg}</Text>
           </Box>
         )}
         <VStack gap={4} align="stretch">
@@ -302,9 +302,9 @@ function DangerZone() {
           </HStack>
 
           {showDeleteData && (
-            <Box p={4} borderRadius="md" borderWidth="1px" borderColor="red.300" bg="red.50">
+            <Box p={4} borderRadius="md" borderWidth="1px" borderColor="danger.muted" bg="danger.subtle">
               <VStack gap={3} align="stretch">
-                <Text fontSize="sm" fontWeight="medium" color="red.700">
+                <Text fontSize="sm" fontWeight="medium" color="danger.fg">
                   Cette action est irréversible. Toutes vos interventions, contrats, absences et messages seront supprimés.
                 </Text>
                 <Text fontSize="sm">
@@ -352,9 +352,9 @@ function DangerZone() {
           </HStack>
 
           {showDeleteAccount && (
-            <Box p={4} borderRadius="md" borderWidth="1px" borderColor="red.300" bg="red.50">
+            <Box p={4} borderRadius="md" borderWidth="1px" borderColor="danger.muted" bg="danger.subtle">
               <VStack gap={3} align="stretch">
-                <Text fontSize="sm" fontWeight="medium" color="red.700">
+                <Text fontSize="sm" fontWeight="medium" color="danger.fg">
                   Cette action est irréversible. Votre compte et toutes vos données seront définitivement supprimés. Vous ne pourrez plus vous connecter.
                 </Text>
                 <Text fontSize="sm">

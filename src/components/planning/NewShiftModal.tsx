@@ -223,8 +223,8 @@ export function NewShiftModal({
                   {isLoadingContracts ? (
                     <Text color="text.muted">Chargement des auxiliaires...</Text>
                   ) : contracts.length === 0 ? (
-                    <Box p={4} bg="orange.50" borderRadius="10px">
-                      <Text color="orange.700">
+                    <Box p={4} bg="warning.subtle" borderRadius="10px">
+                      <Text color="warning.fg">
                         Aucun contrat actif. Veuillez d'abord créer un contrat avec un auxiliaire.
                       </Text>
                     </Box>
@@ -431,8 +431,8 @@ export function NewShiftModal({
 
                   {/* Erreur de soumission */}
                   {submitError && (
-                    <Box p={4} bg="red.50" borderRadius="10px">
-                      <Text color="red.700">{submitError}</Text>
+                    <Box p={4} bg="danger.subtle" borderRadius="10px">
+                      <Text color="danger.fg">{submitError}</Text>
                     </Box>
                   )}
                 </Stack>

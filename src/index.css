@@ -25,6 +25,21 @@ body {
   background-color: var(--chakra-colors-bg-page);
 }
 
+/* Dark mode : sans color-scheme, le navigateur dessine autofill, menus <select>
+   et pickers date/heure en clair → texte blanc sur fond blanc */
+html.dark {
+  color-scheme: dark;
+}
+
+/* Autofill : Chrome impose son propre fond, on le recouvre avec le token du thème */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--chakra-colors-text-default);
+  box-shadow: 0 0 0 1000px var(--chakra-colors-bg-page) inset;
+  caret-color: var(--chakra-colors-text-default);
+}
+
 #root {
   min-height: 100vh;
 }

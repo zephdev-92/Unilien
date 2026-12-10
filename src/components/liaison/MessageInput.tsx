@@ -269,14 +269,14 @@ export function MessageInput({
       {/* Voice error banner */}
       {voiceError && (
         <Box
-          bg="red.50"
+          bg="danger.subtle"
           borderRadius="10px"
           p={2}
           mb={3}
           borderWidth="1px"
-          borderColor="red.200"
+          borderColor="danger.muted"
         >
-          <Text fontSize="sm" color="red.700" role="alert">
+          <Text fontSize="sm" color="danger.fg" role="alert">
             {voiceError}
           </Text>
         </Box>
@@ -285,14 +285,14 @@ export function MessageInput({
       {/* File error banner */}
       {fileError && (
         <Box
-          bg="orange.50"
+          bg="warning.subtle"
           borderRadius="10px"
           p={2}
           mb={3}
           borderWidth="1px"
-          borderColor="orange.200"
+          borderColor="warning.muted"
         >
-          <Text fontSize="sm" color="orange.700" role="alert">
+          <Text fontSize="sm" color="warning.fg" role="alert">
             {fileError}
           </Text>
         </Box>
@@ -439,8 +439,8 @@ export function MessageInput({
             borderRadius="xl"
             py={3}
             px={4}
-            bg={isListening ? 'red.50' : 'bg.page'}
-            borderColor={isListening ? 'red.300' : 'border.default'}
+            bg={isListening ? 'danger.subtle' : 'bg.page'}
+            borderColor={isListening ? 'danger.muted' : 'border.default'}
             _focus={{
               bg: 'bg.surface',
               borderColor: isListening ? 'red.500' : 'brand.500',

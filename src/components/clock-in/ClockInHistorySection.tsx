@@ -150,7 +150,7 @@ export function HistorySection({
           bg="brand.subtle"
           borderRadius="12px"
           borderWidth="1px"
-          borderColor="blue.100"
+          borderColor="brand.muted"
           mb={4}
         >
           <Flex wrap="wrap" gap={4}>

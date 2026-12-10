@@ -206,7 +206,7 @@ export function OnboardingWidget({ profile, userRole }: OnboardingWidgetProps) {
                     w="2px"
                     flex={1}
                     minH="16px"
-                    bg={step.done ? 'green.200' : 'border.default'}
+                    bg={step.done ? 'success.muted' : 'border.default'}
                   />
                 )}
               </Flex>

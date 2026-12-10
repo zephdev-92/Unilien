@@ -43,8 +43,8 @@ const ShieldIcon = () => (
 
 const iconColors = {
   blue: { bg: 'brand.subtle', color: 'brand.500' },
-  green: { bg: 'accent.subtle', color: 'green.600' },
-  warn: { bg: 'orange.50', color: 'orange.500' },
+  green: { bg: 'accent.subtle', color: 'success.fg' },
+  warn: { bg: 'warning.subtle', color: 'orange.500' },
 } as const
 
 type IconColor = keyof typeof iconColors

@@ -364,15 +364,15 @@ export function Guard24hSection({
       {nightInterventionsCount >= REQUALIFICATION_THRESHOLD && (
         <Box
           p={3}
-          bg="orange.100"
+          bg="warning.muted"
           borderRadius="8px"
           borderWidth="1px"
-          borderColor="orange.300"
+          borderColor="warning.muted"
         >
-          <Text fontWeight="bold" color="orange.800" fontSize="sm">
+          <Text fontWeight="bold" color="warning.fg" fontSize="sm">
             Requalification de la présence de nuit
           </Text>
-          <Text fontSize="xs" color="orange.700" mt={1}>
+          <Text fontSize="xs" color="warning.fg" mt={1}>
             {nightInterventionsCount} interventions (seuil : {REQUALIFICATION_THRESHOLD}).
             Les segments présence de nuit sont requalifiés en travail effectif rémunéré à 100%
             (Art. 148 IDCC 3239).

@@ -251,16 +251,16 @@ export function EmployerSection({ employer = defaultEmployer as Employer, onSave
         {!consentLoading && !hasConsent ? (
           <Box
             p={5}
-            bg="orange.50"
+            bg="warning.subtle"
             borderRadius="10px"
             borderWidth="1px"
-            borderColor="orange.200"
+            borderColor="warning.muted"
             textAlign="center"
           >
-            <Text fontSize="sm" color="orange.800" mb={1} fontWeight="600">
+            <Text fontSize="sm" color="warning.fg" mb={1} fontWeight="600">
               Consentement requis
             </Text>
-            <Text fontSize="sm" color="orange.700" mb={4} lineHeight="1.6">
+            <Text fontSize="sm" color="warning.fg" mb={4} lineHeight="1.6">
               La saisie de vos informations de santé (handicap, besoins, PCH) nécessite
               votre consentement explicite conformément à l'article 9 du RGPD.
             </Text>
@@ -558,7 +558,7 @@ export function EmployerSection({ employer = defaultEmployer as Employer, onSave
           </Text>
         )}
         {successMessage && (
-          <Text color="green.600" fontSize="sm" role="status">
+          <Text color="success.fg" fontSize="sm" role="status">
             {successMessage}
           </Text>
         )}

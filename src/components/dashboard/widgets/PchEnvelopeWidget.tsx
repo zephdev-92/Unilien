@@ -157,7 +157,7 @@ export function PchEnvelopeWidget({ employerId }: PchEnvelopeWidgetProps) {
         <Box mb={3}>
           <Flex justify="space-between" mb={1}>
             <Text fontSize="xs" color="text.muted">Consommé</Text>
-            <Text fontSize="xs" fontWeight="700" color={isOver ? 'red.600' : 'text.default'}>
+            <Text fontSize="xs" fontWeight="700" color={isOver ? 'danger.fg' : 'text.default'}>
               {ratioPercent}%
             </Text>
           </Flex>

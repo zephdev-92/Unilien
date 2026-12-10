@@ -176,7 +176,7 @@ function PayLineItem({
       <Text
         fontSize="sm"
         fontWeight={isBase ? 'medium' : 'normal'}
-        color={isBase ? 'gray.700' : 'green.600'}
+        color={isBase ? 'gray.700' : 'success.fg'}
       >
         {isBase ? formatCurrency(amount) : `+${formatCurrency(amount)}`}
       </Text>
@@ -217,7 +217,7 @@ export function MajorationIndicator({ pay }: { pay: ComputedPay }) {
         <Box
           key={m.label}
           bg="accent.subtle"
-          color="green.700"
+          color="success.fg"
           px={2}
           py={0.5}
           borderRadius="full"

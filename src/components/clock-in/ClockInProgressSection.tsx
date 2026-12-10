@@ -145,7 +145,7 @@ export function ClockInProgressSection({
               <Text
                 aria-live="polite"
                 fontSize="xs"
-                color={hasNightAction ? 'green.600' : 'gray.500'}
+                color={hasNightAction ? 'success.fg' : 'gray.500'}
                 mt={2}
               >
                 {hasNightAction ? 'Majoration nuit appliquée : +20%' : 'Pas de majoration nuit'}

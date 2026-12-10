@@ -186,9 +186,9 @@ export function AbsenceDetailModal({
                           bg="accent.subtle"
                           borderRadius="10px"
                           borderWidth="1px"
-                          borderColor="green.200"
+                          borderColor="success.muted"
                         >
-                          <Box color="green.600">
+                          <Box color="success.fg">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                               <polyline points="14 2 14 8 20 8" />
@@ -197,7 +197,7 @@ export function AbsenceDetailModal({
                             </svg>
                           </Box>
                           <Box flex={1}>
-                            <Text fontSize="sm" fontWeight="medium" color="green.800">
+                            <Text fontSize="sm" fontWeight="medium" color="success.fg">
                               Justificatif fourni
                             </Text>
                           </Box>
@@ -218,10 +218,10 @@ export function AbsenceDetailModal({
                           align="center"
                           gap={3}
                           p={3}
-                          bg="orange.50"
+                          bg="warning.subtle"
                           borderRadius="10px"
                           borderWidth="1px"
-                          borderColor="orange.200"
+                          borderColor="warning.muted"
                         >
                           <Box color="orange.500">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -230,7 +230,7 @@ export function AbsenceDetailModal({
                               <line x1="12" y1="16" x2="12.01" y2="16" />
                             </svg>
                           </Box>
-                          <Text fontSize="sm" color="orange.700">
+                          <Text fontSize="sm" color="warning.fg">
                             Aucun justificatif fourni
                           </Text>
                         </Flex>
@@ -251,8 +251,8 @@ export function AbsenceDetailModal({
                 </Box>
 
                 {submitError && (
-                  <Box p={4} bg="red.50" borderRadius="10px">
-                    <Text color="red.700">{submitError}</Text>
+                  <Box p={4} bg="danger.subtle" borderRadius="10px">
+                    <Text color="danger.fg">{submitError}</Text>
                   </Box>
                 )}
               </Stack>

@@ -60,11 +60,11 @@ function RuleCard({ icon, title, description, limit, type, examples }: RuleCardP
       p={4}
       borderWidth="1px"
       borderRadius="12px"
-      borderColor={type === 'blocking' ? 'red.200' : 'orange.200'}
-      bg={type === 'blocking' ? 'red.50' : 'orange.50'}
+      borderColor={type === 'blocking' ? 'danger.muted' : 'warning.muted'}
+      bg={type === 'blocking' ? 'danger.subtle' : 'warning.subtle'}
       _dark={{
         bg: type === 'blocking' ? 'red.900/20' : 'orange.900/20',
-        borderColor: type === 'blocking' ? 'red.700' : 'orange.700',
+        borderColor: type === 'blocking' ? 'danger.fg' : 'warning.fg',
       }}
     >
       <HStack gap={3} mb={2}>

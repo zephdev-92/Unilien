@@ -210,17 +210,17 @@ export function LogbookPage() {
     return (
       <DashboardLayout title="Cahier de liaison">
         <Box
-          bg="orange.50"
+          bg="warning.subtle"
           borderRadius="12px"
           borderWidth="1px"
-          borderColor="orange.200"
+          borderColor="warning.muted"
           p={8}
           textAlign="center"
         >
-          <Text fontSize="xl" fontWeight="semibold" color="orange.800" mb={2}>
+          <Text fontSize="xl" fontWeight="semibold" color="warning.fg" mb={2}>
             Acces non autorise
           </Text>
-          <Text color="orange.700">
+          <Text color="warning.fg">
             {profile.role === 'caregiver'
               ? "Vous n'avez pas la permission d'acceder au cahier de liaison. Contactez votre proche pour qu'il vous accorde cet acces."
               : "Vous n'avez pas acces a ce cahier de liaison."}

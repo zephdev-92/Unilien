@@ -77,8 +77,8 @@ export function DonneesPanel({ userId }: { userId: string }) {
       />
 
       {feedback && (
-        <Box px={4} py={3} borderRadius="md" bg={feedback.type === 'success' ? 'accent.subtle' : 'red.50'} borderWidth="1px" borderColor={feedback.type === 'success' ? 'green.200' : 'red.200'}>
-          <Text fontSize="sm" color={feedback.type === 'success' ? 'green.700' : 'red.700'}>{feedback.msg}</Text>
+        <Box px={4} py={3} borderRadius="md" bg={feedback.type === 'success' ? 'accent.subtle' : 'danger.subtle'} borderWidth="1px" borderColor={feedback.type === 'success' ? 'success.muted' : 'danger.muted'}>
+          <Text fontSize="sm" color={feedback.type === 'success' ? 'success.fg' : 'danger.fg'}>{feedback.msg}</Text>
         </Box>
       )}
 
@@ -126,9 +126,9 @@ function HealthConsentCard() {
   if (loading) return null
 
   return (
-    <Card.Root borderRadius="md" borderWidth="1px" borderColor={hasConsent ? 'green.200' : 'orange.200'} boxShadow="sm">
-      <Card.Header px={4} py={3} borderBottomWidth="1px" borderColor={hasConsent ? 'green.200' : 'orange.200'} bg={hasConsent ? 'green.50' : 'orange.50'}>
-        <Card.Title fontFamily="heading" fontSize="lg" fontWeight="700" color={hasConsent ? 'green.700' : 'orange.700'}>
+    <Card.Root borderRadius="md" borderWidth="1px" borderColor={hasConsent ? 'success.muted' : 'warning.muted'} boxShadow="sm">
+      <Card.Header px={4} py={3} borderBottomWidth="1px" borderColor={hasConsent ? 'success.muted' : 'warning.muted'} bg={hasConsent ? 'success.subtle' : 'warning.subtle'}>
+        <Card.Title fontFamily="heading" fontSize="lg" fontWeight="700" color={hasConsent ? 'success.fg' : 'warning.fg'}>
           Consentement données de santé (RGPD)
         </Card.Title>
       </Card.Header>
@@ -156,8 +156,8 @@ function HealthConsentCard() {
                 Retirer mon consentement
               </Button>
             ) : (
-              <Box p={3} bg="red.50" borderRadius="md" borderWidth="1px" borderColor="red.200">
-                <Text fontSize="sm" color="red.700" mb={2} fontWeight="500">
+              <Box p={3} bg="danger.subtle" borderRadius="md" borderWidth="1px" borderColor="danger.muted">
+                <Text fontSize="sm" color="danger.fg" mb={2} fontWeight="500">
                   Vos données de santé ne seront plus accessibles. Elles resteront en base mais ne seront plus affichées.
                 </Text>
                 <HStack gap={2}>

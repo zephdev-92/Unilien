@@ -137,7 +137,7 @@ function LogoutButton() {
     <Box
       borderRadius="12px"
       borderWidth="1px"
-      borderColor="red.200"
+      borderColor="danger.muted"
       overflow="hidden"
     >
       <Box px={5} py={4}>

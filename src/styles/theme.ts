@@ -1,8 +1,16 @@
 import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react'
+import { nativeSelectAnatomy } from '@chakra-ui/react/anatomy'
 
 // Configuration Unilien — alignee sur le prototype (slate-blue + olive-green)
 // Palette : --c-primary #3D5166, --c-accent #9BB23B
 // Tous les contrastes texte/fond >= 7:1 (WCAG AAA)
+const fieldStyle = {
+  bg: 'bg.page',
+  color: 'text.default',
+  borderColor: 'border.default',
+  _focus: { bg: 'bg.surface', borderColor: 'brand.500' },
+} as const
+
 const config = defineConfig({
   // WCAG 2.5.5 — cible tactile 44px sur mobile uniquement
   // pointer: coarse = écran tactile (pas souris desktop)
@@ -127,6 +135,15 @@ const config = defineConfig({
         xl: { value: '20px' },
       },
     },
+    // Champs bruts alignés sur AccessibleInput : sans ça, Input/Textarea/NativeSelect
+    // gardent les tokens Chakra par défaut (bordure/fond incohérents en dark)
+    recipes: {
+      input: { variants: { variant: { outline: fieldStyle } } },
+      textarea: { variants: { variant: { outline: fieldStyle } } },
+    },
+    slotRecipes: {
+      nativeSelect: { slots: nativeSelectAnatomy.keys(), variants: { variant: { outline: { field: fieldStyle } } } },
+    },
     semanticTokens: {
       shadows: {
         xs: { value: { _light: '0 1px 2px rgba(78,100,120,.06)', _dark: '0 1px 2px rgba(0,0,0,.30)' } },
@@ -134,52 +151,69 @@ const config = defineConfig({
         md: { value: { _light: '0 4px 16px rgba(78,100,120,.12)', _dark: '0 4px 16px rgba(0,0,0,.50)' } },
         lg: { value: { _light: '0 8px 32px rgba(78,100,120,.16)', _dark: '0 8px 32px rgba(0,0,0,.60)' } },
       },
+      // Objets imbriqués (pas de clés 'bg.page') : Chakra génère alors --chakra-colors-bg-page,
+      // la forme utilisée par les var(...) en CSS brut. Une clé pointée donnerait --chakra-colors-bg\.page.
       colors: {
-        // Brand semantic tokens
-        'brand.solid': { value: { _light: '{colors.brand.500}', _dark: '{colors.brand.400}' } },
-        'brand.contrast': { value: 'white' },
-        'brand.fg': { value: { _light: '{colors.brand.700}', _dark: '{colors.brand.200}' } },
-        'brand.muted': { value: { _light: '{colors.brand.100}', _dark: '{colors.brand.800}' } },
-        'brand.subtle': { value: { _light: '{colors.brand.50}', _dark: '{colors.brand.900}' } },
-        'brand.emphasized': { value: { _light: '{colors.brand.600}', _dark: '{colors.brand.500}' } },
-        'brand.focusRing': { value: { _light: '{colors.brand.500}', _dark: '{colors.brand.400}' } },
-        // Accent semantic tokens
-        'accent.solid': { value: { _light: '{colors.accent.500}', _dark: '{colors.accent.400}' } },
-        'accent.contrast': { value: 'white' },
-        'accent.fg': { value: { _light: '{colors.accent.700}', _dark: '{colors.accent.300}' } },
-        'accent.muted': { value: { _light: '{colors.accent.100}', _dark: '{colors.accent.800}' } },
-        'accent.subtle': { value: { _light: '{colors.accent.50}', _dark: '{colors.accent.900}' } },
-        'accent.emphasized': { value: { _light: '{colors.accent.600}', _dark: '{colors.accent.500}' } },
-        // Warm semantic tokens
-        'warm.solid': { value: { _light: '{colors.warm.500}', _dark: '{colors.warm.400}' } },
-        'warm.subtle': { value: { _light: '{colors.warm.50}', _dark: '{colors.warm.900}' } },
-        'warm.muted': { value: { _light: '{colors.warm.100}', _dark: '{colors.warm.800}' } },
-        'warm.fg': { value: { _light: '{colors.warm.700}', _dark: '{colors.warm.200}' } },
-        // Danger semantic tokens
-        'danger.solid': { value: { _light: '{colors.danger.500}', _dark: '{colors.danger.400}' } },
-        'danger.subtle': { value: { _light: '{colors.danger.50}', _dark: '{colors.danger.900}' } },
-        'danger.muted': { value: { _light: '{colors.danger.100}', _dark: '{colors.danger.800}' } },
-        'danger.fg': { value: { _light: '{colors.danger.700}', _dark: '{colors.danger.200}' } },
-        // Success semantic tokens
-        'success.subtle': { value: { _light: '{colors.success.50}', _dark: '#1A2E0A' } },
-        'success.fg': { value: { _light: '{colors.success.700}', _dark: '{colors.success.500}' } },
-        // Warning semantic tokens
-        'warning.subtle': { value: { _light: '{colors.warning.50}', _dark: '#2E2400' } },
-        'warning.muted': { value: { _light: '{colors.warning.100}', _dark: '#3D3000' } },
-        'warning.fg': { value: { _light: '{colors.warning.700}', _dark: '{colors.warning.300}' } },
+        brand: {
+          solid: { value: { _light: '{colors.brand.500}', _dark: '{colors.brand.400}' } },
+          contrast: { value: 'white' },
+          fg: { value: { _light: '{colors.brand.700}', _dark: '{colors.brand.200}' } },
+          muted: { value: { _light: '{colors.brand.100}', _dark: '{colors.brand.800}' } },
+          subtle: { value: { _light: '{colors.brand.50}', _dark: '{colors.brand.900}' } },
+          emphasized: { value: { _light: '{colors.brand.600}', _dark: '{colors.brand.500}' } },
+          focusRing: { value: { _light: '{colors.brand.500}', _dark: '{colors.brand.400}' } },
+        },
+        accent: {
+          solid: { value: { _light: '{colors.accent.500}', _dark: '{colors.accent.400}' } },
+          contrast: { value: 'white' },
+          fg: { value: { _light: '{colors.accent.700}', _dark: '{colors.accent.300}' } },
+          muted: { value: { _light: '{colors.accent.100}', _dark: '{colors.accent.800}' } },
+          subtle: { value: { _light: '{colors.accent.50}', _dark: '{colors.accent.900}' } },
+          emphasized: { value: { _light: '{colors.accent.600}', _dark: '{colors.accent.500}' } },
+        },
+        warm: {
+          solid: { value: { _light: '{colors.warm.500}', _dark: '{colors.warm.400}' } },
+          subtle: { value: { _light: '{colors.warm.50}', _dark: '{colors.warm.900}' } },
+          muted: { value: { _light: '{colors.warm.100}', _dark: '{colors.warm.800}' } },
+          fg: { value: { _light: '{colors.warm.700}', _dark: '{colors.warm.200}' } },
+        },
+        danger: {
+          solid: { value: { _light: '{colors.danger.500}', _dark: '{colors.danger.400}' } },
+          subtle: { value: { _light: '{colors.danger.50}', _dark: '{colors.danger.900}' } },
+          muted: { value: { _light: '{colors.danger.100}', _dark: '{colors.danger.800}' } },
+          fg: { value: { _light: '{colors.danger.700}', _dark: '{colors.danger.200}' } },
+        },
+        success: {
+          subtle: { value: { _light: '{colors.success.50}', _dark: '#1A2E0A' } },
+          muted: { value: { _light: '#D6E2A8', _dark: '#2A4510' } },
+          fg: { value: { _light: '{colors.success.700}', _dark: '{colors.success.500}' } },
+        },
+        warning: {
+          subtle: { value: { _light: '{colors.warning.50}', _dark: '#2E2400' } },
+          muted: { value: { _light: '{colors.warning.100}', _dark: '#3D3000' } },
+          fg: { value: { _light: '{colors.warning.700}', _dark: '{colors.warning.300}' } },
+        },
         // Surfaces (prototype --c-bg, --c-surface, --c-border)
-        'bg.page': { value: { _light: '#F3F6F9', _dark: '#0F1318' } },
-        'bg.surface': { value: { _light: '#FFFFFF', _dark: '#1A2230' } },
-        'bg.surface.hover': { value: { _light: '#F8FAFC', _dark: '#334455' } },
-        'bg.muted': { value: { _light: '#F0F4F8', _dark: '#151E29' } },
-        'bg.input': { value: { _light: '#F7F8FA', _dark: '#151E29' } },
-        'border.default': { value: { _light: '#D8E3ED', _dark: '#2E3F50' } },
-        'border.strong': { value: { _light: '#B0C4D3', _dark: '#4E6478' } },
+        bg: {
+          page: { value: { _light: '#F3F6F9', _dark: '#0F1318' } },
+          surface: {
+            DEFAULT: { value: { _light: '#FFFFFF', _dark: '#1A2230' } },
+            hover: { value: { _light: '#F8FAFC', _dark: '#334455' } },
+          },
+          muted: { value: { _light: '#F0F4F8', _dark: '#151E29' } },
+          input: { value: { _light: '#F7F8FA', _dark: '#151E29' } },
+        },
+        border: {
+          default: { value: { _light: '#D8E3ED', _dark: '#2E3F50' } },
+          strong: { value: { _light: '#B0C4D3', _dark: '#4E6478' } },
+        },
         // Text (prototype --c-text*)
-        'text.default': { value: { _light: '#323538', _dark: '#E2E8F0' } },
-        'text.secondary': { value: { _light: '{colors.brand.500}', _dark: '{colors.brand.200}' } },
-        'text.muted': { value: { _light: '{colors.brand.500}', _dark: '{colors.brand.300}' } },
-        'text.inactive': { value: { _light: '#6B7A8D', _dark: '#8899AA' } },
+        text: {
+          default: { value: { _light: '#323538', _dark: '#E2E8F0' } },
+          secondary: { value: { _light: '{colors.brand.500}', _dark: '{colors.brand.200}' } },
+          muted: { value: { _light: '{colors.brand.500}', _dark: '{colors.brand.300}' } },
+          inactive: { value: { _light: '#6B7A8D', _dark: '#8899AA' } },
+        },
       },
     },
   },

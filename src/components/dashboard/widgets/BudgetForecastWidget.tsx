@@ -92,7 +92,7 @@ export function BudgetForecastWidget({ employerId }: BudgetForecastWidgetProps) 
       bg="bg.surface"
       borderRadius="12px"
       borderWidth="1.5px"
-      borderColor={isOverBudget ? 'red.200' : 'border.default'}
+      borderColor={isOverBudget ? 'danger.muted' : 'border.default'}
       boxShadow="sm"
       overflow="hidden"
     >
@@ -113,7 +113,7 @@ export function BudgetForecastWidget({ employerId }: BudgetForecastWidgetProps) 
           </Text>
         </Box>
         <Box
-          color={isOverBudget ? 'red.600' : 'brand.500'}
+          color={isOverBudget ? 'danger.fg' : 'brand.500'}
           flexShrink={0}
         >
           <Text fontSize="xl" fontWeight="800" lineHeight="1">€</Text>
@@ -141,7 +141,7 @@ export function BudgetForecastWidget({ employerId }: BudgetForecastWidgetProps) 
           </Flex>
           <Flex justify="space-between">
             <Text fontSize="sm" color="text.muted">Coût projeté (charges incl.)</Text>
-            <Text fontSize="sm" fontWeight="800" color={isOverBudget ? 'red.600' : 'text.default'}>
+            <Text fontSize="sm" fontWeight="800" color={isOverBudget ? 'danger.fg' : 'text.default'}>
               {formatCurrency(forecast.projectedCostWithCharges)}
             </Text>
           </Flex>
@@ -151,7 +151,7 @@ export function BudgetForecastWidget({ employerId }: BudgetForecastWidgetProps) 
           <Box borderTopWidth="1px" borderColor="border.default" pt={3}>
             <Flex justify="space-between" mb={2}>
               <Text fontSize="xs" color="text.muted">vs enveloppe PCH</Text>
-              <Text fontSize="xs" fontWeight="medium" color={isOverBudget ? 'red.600' : 'text.secondary'}>
+              <Text fontSize="xs" fontWeight="medium" color={isOverBudget ? 'danger.fg' : 'text.secondary'}>
                 {pchPercent}%
               </Text>
             </Flex>
@@ -167,7 +167,7 @@ export function BudgetForecastWidget({ employerId }: BudgetForecastWidgetProps) 
               <Text
                 fontSize="sm"
                 fontWeight="800"
-                color={isOverBudget ? 'red.600' : 'green.600'}
+                color={isOverBudget ? 'danger.fg' : 'success.fg'}
               >
                 {isOverBudget
                   ? formatCurrency(Math.abs(pchBalance!))

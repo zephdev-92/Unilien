@@ -101,7 +101,7 @@ export function ShiftEditModal({ shift, onSave, onClose }: ShiftEditModalProps) 
           </Flex>
 
           {error && (
-            <Text fontSize="sm" color="red.600" role="alert">{error}</Text>
+            <Text fontSize="sm" color="danger.fg" role="alert">{error}</Text>
           )}
 
           <Flex gap={3} mt={2}>

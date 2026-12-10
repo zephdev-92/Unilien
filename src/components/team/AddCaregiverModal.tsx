@@ -277,13 +277,13 @@ export function AddCaregiverModal({
                 {/* Erreur (sans invite form) */}
                 {error && !showInviteForm && (
                   <Box
-                    bg="red.50"
+                    bg="danger.subtle"
                     borderWidth="1px"
-                    borderColor="red.200"
+                    borderColor="danger.muted"
                     borderRadius="10px"
                     p={3}
                   >
-                    <Text color="red.700" fontSize="sm">
+                    <Text color="danger.fg" fontSize="sm">
                       {error}
                     </Text>
                   </Box>
@@ -346,8 +346,8 @@ export function AddCaregiverModal({
                       </Flex>
 
                       {inviteError && (
-                        <Box p={3} bg="red.50" borderRadius="10px">
-                          <Text fontSize="sm" color="red.700">{inviteError}</Text>
+                        <Box p={3} bg="danger.subtle" borderRadius="10px">
+                          <Text fontSize="sm" color="danger.fg">{inviteError}</Text>
                         </Box>
                       )}
 
@@ -372,23 +372,23 @@ export function AddCaregiverModal({
                     bg="accent.subtle"
                     borderRadius="12px"
                     borderWidth="1px"
-                    borderColor="green.200"
+                    borderColor="success.muted"
                   >
                     <Flex align="center" gap={2} mb={2}>
-                      <Box color="green.600" flexShrink={0}>
+                      <Box color="success.fg" flexShrink={0}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="18" height="18">
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
                       </Box>
-                      <Text fontWeight="semibold" color="green.800">
+                      <Text fontWeight="semibold" color="success.fg">
                         Invitation envoyée
                       </Text>
                     </Flex>
-                    <Text fontSize="sm" color="green.700" mb={3}>
+                    <Text fontSize="sm" color="success.fg" mb={3}>
                       Un email a été envoyé à <strong>{email}</strong>.
                       {foundCaregiver.firstName} {foundCaregiver.lastName} pourra créer son mot de passe et accéder à Unilien.
                     </Text>
-                    <Text fontSize="sm" color="green.700">
+                    <Text fontSize="sm" color="success.fg">
                       Vous pouvez maintenant configurer les permissions et ajouter l'aidant.
                     </Text>
                   </Box>
@@ -400,7 +400,7 @@ export function AddCaregiverModal({
                     <Box
                       bg="accent.subtle"
                       borderWidth="1px"
-                      borderColor="green.200"
+                      borderColor="success.muted"
                       borderRadius="10px"
                       p={4}
                     >
