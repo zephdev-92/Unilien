@@ -10,6 +10,7 @@ import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { AccessibleButton, StatusPill, GhostButton } from '@/components/ui'
 import { PlanningModal } from './PlanningModal'
+import { AbsenceReplacementSection } from './AbsenceReplacementSection'
 import { updateAbsenceStatus, cancelAbsence } from '@/services/absenceService'
 import { toaster } from '@/lib/toaster'
 import type { Absence, UserRole } from '@/types'
@@ -249,6 +250,14 @@ export function AbsenceDetailModal({
                     {format(new Date(absence.createdAt), 'EEEE d MMMM yyyy à HH:mm', { locale: fr })}
                   </Text>
                 </Box>
+
+                {userRole === 'employer' && absence.status === 'approved' && (
+                  <>
+                    <Separator />
+                    {/* userId = profil employeur quand userRole === 'employer' */}
+                    <AbsenceReplacementSection absence={absence} employerId={userId} />
+                  </>
+                )}
 
                 {submitError && (
                   <Box p={4} bg="danger.subtle" borderRadius="10px">
