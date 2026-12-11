@@ -10,6 +10,7 @@ import {
   groupShiftsByDay,
   getEffectiveHours,
   calculateTotalEffectiveHours,
+  countsForCompliance,
 } from './utils'
 
 describe('timeToMinutes', () => {
@@ -252,5 +253,15 @@ describe('getEffectiveHours — intervention effective découpée', () => {
         guardSegments: [{ startTime: '21:00', type: 'effective' }],
       }),
     ).toBe(0)
+  })
+})
+
+describe('countsForCompliance', () => {
+  it('exclut les interventions annulées et absentes', () => {
+    expect(countsForCompliance({ status: 'planned' })).toBe(true)
+    expect(countsForCompliance({ status: 'completed' })).toBe(true)
+    expect(countsForCompliance({})).toBe(true)
+    expect(countsForCompliance({ status: 'cancelled' })).toBe(false)
+    expect(countsForCompliance({ status: 'absent' })).toBe(false)
   })
 })

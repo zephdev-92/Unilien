@@ -6,6 +6,7 @@
 import { useReducer, useEffect } from 'react'
 import { format } from 'date-fns'
 import type { Shift, UserRole, Contract } from '@/types'
+import { countsForCompliance } from '@/lib/compliance'
 import type { ShiftForValidation } from '@/lib/compliance'
 import { getContractById } from '@/services/contractService'
 import { getShifts } from '@/services/shiftService'
@@ -84,10 +85,10 @@ export function useShiftDetailData({
 
     getShifts(profileId, userRole, startDate, endDate)
       .then((shifts) => {
-        const shiftsForValidation: ShiftForValidation[] = shifts.map((s) => ({
+        const shiftsForValidation: ShiftForValidation[] = shifts.filter(countsForCompliance).map((s) => ({
           id: s.id,
           contractId: s.contractId,
-          employeeId: '',
+          employeeId: s.employeeId ?? '',
           date: new Date(s.date),
           startTime: s.startTime,
           endTime: s.endTime,

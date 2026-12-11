@@ -44,6 +44,7 @@ export {
   isSegmented,
   getSegmentEnd,
   hasStoredEffectiveHours,
+  countsForCompliance,
 } from './utils'
 
 // Validations individuelles
