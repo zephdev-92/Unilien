@@ -60,7 +60,7 @@ describe('AbsenceReplacementSection', () => {
     vi.mocked(getContractsForEmployer).mockResolvedValue([contract('c-a', 'emp-a', 'Alice'), contract('c-b', 'emp-b', 'Bruno')])
     vi.mocked(getAbsencesForEmployer).mockResolvedValue([])
     vi.mocked(getReplacementLinks).mockResolvedValue([
-      { replacedEmployeeId: 'emp-a', replacementEmployeeId: 'emp-b', startTime: '08:00', endTime: '15:00', breakDuration: 0, shiftType: 'effective' },
+      { replacedEmployeeId: 'emp-a', replacementEmployeeId: 'emp-b', date: '2026-12-15', startTime: '08:00', endTime: '15:00', breakDuration: 0, shiftType: 'effective' },
     ])
     vi.mocked(createReplacementShifts).mockResolvedValue({ created: 1, failed: 0 })
   })
@@ -69,6 +69,14 @@ describe('AbsenceReplacementSection', () => {
     renderWithProviders(<AbsenceReplacementSection absence={absence} employerId="employer-1" />)
     expect(await screen.findByText(/À couvrir/)).toBeInTheDocument()
     expect(screen.getByText(/Alice Test doit/)).toHaveTextContent('Alice Test doit 7 h à Bruno Test')
+  })
+
+  it('arrêt maladie justifié : aucune heure due', async () => {
+    const sick: Absence = { ...absence, absenceType: 'sick', justificationUrl: 'arret.pdf' }
+    vi.mocked(getAbsencesForEmployer).mockResolvedValue([sick])
+    renderWithProviders(<AbsenceReplacementSection absence={sick} employerId="employer-1" />)
+    expect(await screen.findByText(/Arrêt maladie justifié/)).toBeInTheDocument()
+    expect(screen.queryByText(/Alice Test doit/)).not.toBeInTheDocument()
   })
 
   it('crée le remplacement pour le remplaçant choisi', async () => {

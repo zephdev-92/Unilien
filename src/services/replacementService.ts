@@ -68,7 +68,7 @@ export async function getReplacementLinks(employerId: string): Promise<Replaceme
 
   const { data: originals, error: origError } = await supabase
     .from('shifts')
-    .select('id, contract:contracts!inner(employee_id)')
+    .select('id, date, contract:contracts!inner(employee_id)')
     .in('id', rows.map((r) => r.replaces_shift_id))
 
   if (origError) {
@@ -76,18 +76,20 @@ export async function getReplacementLinks(employerId: string): Promise<Replaceme
     return []
   }
 
-  const replacedBy = new Map(
-    ((originals ?? []) as unknown as Array<{ id: string; contract: { employee_id: string | null } | null }>)
-      .map((o) => [o.id, o.contract?.employee_id ?? null])
+  const originalById = new Map(
+    ((originals ?? []) as unknown as Array<{ id: string; date: string; contract: { employee_id: string | null } | null }>)
+      .map((o) => [o.id, o])
   )
 
   return rows.flatMap((r) => {
-    const replaced = replacedBy.get(r.replaces_shift_id)
+    const original = originalById.get(r.replaces_shift_id)
+    const replaced = original?.contract?.employee_id
     const replacement = r.contract?.employee_id
-    if (!replaced || !replacement) return []
+    if (!original || !replaced || !replacement) return []
     return [{
       replacedEmployeeId: replaced,
       replacementEmployeeId: replacement,
+      date: original.date,
       startTime: r.start_time,
       endTime: r.end_time,
       breakDuration: r.break_duration ?? 0,
