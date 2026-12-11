@@ -32,6 +32,7 @@ import { getAbsencesForEmployee, getAbsencesForEmployer } from '@/services/absen
 import { getCaregiver, getShiftsForCaregiver } from '@/services/caregiverService'
 import { logger } from '@/lib/logger'
 import { toaster } from '@/lib/toaster'
+import { countsForCompliance } from '@/lib/compliance'
 import {
   getPlanningExportData,
   getPlanningExportDataForEmployee,
@@ -608,7 +609,7 @@ export function PlanningPage() {
           onClose={() => setRepeatShift(null)}
           shift={repeatShift}
           employerId={employerIdForShifts}
-          existingShifts={shifts.map((s) => ({
+          existingShifts={shifts.filter(countsForCompliance).map((s) => ({
             id: s.id,
             contractId: s.contractId,
             employeeId: s.employeeId ?? '',
