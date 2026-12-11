@@ -311,3 +311,11 @@ export function calculateTotalEffectiveHours(
 ): number {
   return shifts.reduce((total, shift) => total + getEffectiveHours(shift), 0)
 }
+
+/**
+ * Une intervention annulée ou marquée absente n'a pas été travaillée :
+ * elle ne compte ni dans les heures, ni dans les repos, ni dans les chevauchements.
+ */
+export function countsForCompliance(shift: { status?: string }): boolean {
+  return shift.status !== 'cancelled' && shift.status !== 'absent'
+}

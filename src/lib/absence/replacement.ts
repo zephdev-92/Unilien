@@ -11,6 +11,7 @@ import {
   calculateShiftPay,
   calculateShiftDuration,
   getWeekStart,
+  countsForCompliance,
 } from '@/lib/compliance'
 import { getEffectiveHours } from '@/lib/compliance/utils'
 import type { ShiftForValidation, AbsenceForValidation } from '@/lib/compliance'
@@ -100,7 +101,7 @@ export function buildReplacementPlan({
 
   // Les interventions annulées n'occupent personne
   const pool: ShiftForValidation[] = existingShifts
-    .filter((s) => s.status !== 'cancelled' && s.employeeId)
+    .filter((s) => countsForCompliance(s) && s.employeeId)
     .map((s) => ({ ...toValidation(s, s.contractId, s.employeeId!), id: s.id }))
 
   const sorted = [...shiftsToCover].sort((a, b) =>
@@ -131,7 +132,7 @@ export function buildReplacementPlan({
 
     const planned = new Map<string, number>()
     for (const s of existingShifts) {
-      if (s.status === 'cancelled' || s.employeeId !== contract.employeeId) continue
+      if (!countsForCompliance(s) || s.employeeId !== contract.employeeId) continue
       const k = weekKey(new Date(s.date))
       planned.set(k, (planned.get(k) ?? 0) + getEffectiveHours(s))
     }

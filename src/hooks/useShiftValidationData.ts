@@ -3,6 +3,7 @@ import { getContractsForEmployer, type ContractWithEmployee } from '@/services/c
 import { getShifts } from '@/services/shiftService'
 import { getAbsencesForEmployer } from '@/services/absenceService'
 import { logger } from '@/lib/logger'
+import { countsForCompliance } from '@/lib/compliance'
 import type { ShiftForValidation, AbsenceForValidation } from '@/lib/compliance'
 
 type State = {
@@ -72,7 +73,7 @@ export function useShiftValidationData({
 
     getShifts(employerId, 'employer', startDate, endDate)
       .then((shifts) => {
-        const shiftsForValidation: ShiftForValidation[] = shifts.map((s) => ({
+        const shiftsForValidation: ShiftForValidation[] = shifts.filter(countsForCompliance).map((s) => ({
           id: s.id,
           contractId: s.contractId,
           employeeId: s.employeeId ?? '',
