@@ -97,9 +97,27 @@ describe('buildReplacementPlan', () => {
 })
 
 describe('computeHoursOwed', () => {
-  const link = (replaced: string, replacement: string, startTime: string, endTime: string) => ({
-    replacedEmployeeId: replaced, replacementEmployeeId: replacement,
+  const link = (replaced: string, replacement: string, startTime: string, endTime: string, date = '2026-03-10') => ({
+    replacedEmployeeId: replaced, replacementEmployeeId: replacement, date,
     startTime, endTime, breakDuration: 0, shiftType: 'effective' as const,
+  })
+  const sick = (justificationUrl?: string) => ({
+    employeeId: 'emp-a', absenceType: 'sick' as const, status: 'approved' as const, justificationUrl,
+    startDate: new Date(2026, 2, 9), endDate: new Date(2026, 2, 11),
+  })
+
+  it('arrêt maladie justifié → heures remplacées non dues', () => {
+    expect(computeHoursOwed([link('emp-a', 'emp-b', '08:00', '15:00')], [sick('arret.pdf')])).toEqual([])
+  })
+
+  it('arrêt maladie sans justificatif → heures dues', () => {
+    expect(computeHoursOwed([link('emp-a', 'emp-b', '08:00', '15:00')], [sick()]))
+      .toEqual([{ debtorEmployeeId: 'emp-a', creditorEmployeeId: 'emp-b', hours: 7 }])
+  })
+
+  it('remplacement hors des dates de l\'arrêt → heures dues', () => {
+    expect(computeHoursOwed([link('emp-a', 'emp-b', '08:00', '15:00', '2026-03-12')], [sick('arret.pdf')]))
+      .toEqual([{ debtorEmployeeId: 'emp-a', creditorEmployeeId: 'emp-b', hours: 7 }])
   })
 
   it('A doit à B les heures que B a couvertes, net des heures rendues', () => {

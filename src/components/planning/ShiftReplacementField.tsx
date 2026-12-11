@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Stack, Text } from '@chakra-ui/react'
-import { addDays } from 'date-fns'
+import { addDays, format } from 'date-fns'
 import { AccessibleSelect, StatusPill } from '@/components/ui'
 import { getShifts } from '@/services/shiftService'
 import { getContractsForEmployer, type ContractWithEmployee } from '@/services/contractService'
 import { getAbsencesForEmployer } from '@/services/absenceService'
-import { buildReplacementPlan } from '@/lib/absence/replacement'
+import { buildReplacementPlan, isDuringJustifiedSickLeave } from '@/lib/absence/replacement'
 import { formatCurrency } from '@/lib/compliance'
 import type { AbsenceForValidation } from '@/lib/compliance'
 import { logger } from '@/lib/logger'
-import type { Shift } from '@/types'
+import type { Absence, Shift } from '@/types'
 
 const fmtHours = (h: number) => `${Number.isInteger(h) ? h : h.toFixed(2).replace('.', ',')} h`
 const nameOf = (c?: ContractWithEmployee) =>
@@ -34,6 +34,7 @@ export function ShiftReplacementField({ shift, employerId, value, onChange, onBl
   const [shifts, setShifts] = useState<Shift[]>([])
   const [contracts, setContracts] = useState<ContractWithEmployee[]>([])
   const [absences, setAbsences] = useState<AbsenceForValidation[]>([])
+  const [rawAbsences, setRawAbsences] = useState<Absence[]>([])
 
   const day = new Date(shift.date).getTime()
   const key = `${employerId}:${day}`
@@ -49,6 +50,7 @@ export function ShiftReplacementField({ shift, employerId, value, onChange, onBl
         if (cancelled) return
         setShifts(s)
         setContracts(c)
+        setRawAbsences(a)
         setAbsences(a.filter((x) => x.status === 'approved').map((x) => ({
           id: x.id,
           employeeId: x.employeeId,
@@ -124,7 +126,9 @@ export function ShiftReplacementField({ shift, employerId, value, onChange, onBl
                 <Text color="warning.fg">{fmtHours(beyond)} au-delà de son contrat cette semaine</Text>
               )}
               <Text color="text.secondary">
-                {absentName} devra {fmtHours(line.hours)} à {nameOf(contracts.find((c) => c.id === value))}.
+                {isDuringJustifiedSickLeave(shift.employeeId ?? '', format(new Date(shift.date), 'yyyy-MM-dd'), rawAbsences)
+                  ? 'Arrêt maladie justifié : aucune heure due.'
+                  : `${absentName} devra ${fmtHours(line.hours)} à ${nameOf(contracts.find((c) => c.id === value))}.`}
               </Text>
             </>
           )}

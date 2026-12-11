@@ -15,7 +15,7 @@ import {
 } from '@/lib/compliance'
 import { getEffectiveHours } from '@/lib/compliance/utils'
 import type { ShiftForValidation, AbsenceForValidation } from '@/lib/compliance'
-import type { ComplianceResult, ComputedPay, Contract, Shift } from '@/types'
+import type { Absence, ComplianceResult, ComputedPay, Contract, Shift } from '@/types'
 
 export interface ReplacementLine {
   shift: Shift
@@ -184,6 +184,8 @@ export interface ReplacementLink {
   replacedEmployeeId: string
   /** Remplaçant : a avancé les heures */
   replacementEmployeeId: string
+  /** Date de l'intervention remplacée ("yyyy-MM-dd") */
+  date: string
   startTime: string
   endTime: string
   breakDuration: number
@@ -196,14 +198,35 @@ export interface HoursOwed {
   hours: number
 }
 
+type AbsenceLike = Pick<Absence, 'employeeId' | 'absenceType' | 'status' | 'justificationUrl' | 'startDate' | 'endDate'>
+
+/**
+ * Arrêt maladie approuvé ET justifié par le médecin : les heures remplacées
+ * pendant l'arrêt ne sont pas dues par l'auxiliaire absent.
+ */
+export function isJustifiedSickLeave(absence: AbsenceLike): boolean {
+  return absence.absenceType === 'sick' && absence.status === 'approved' && !!absence.justificationUrl
+}
+
+export function isDuringJustifiedSickLeave(employeeId: string, date: string, absences: AbsenceLike[]): boolean {
+  return absences.some((a) =>
+    a.employeeId === employeeId &&
+    isJustifiedSickLeave(a) &&
+    date >= format(new Date(a.startDate), 'yyyy-MM-dd') &&
+    date <= format(new Date(a.endDate), 'yyyy-MM-dd')
+  )
+}
+
 /**
  * Solde net par paire : si B remplace A 7 h puis A remplace B 3 h, A doit 4 h à B.
+ * Les remplacements pendant un arrêt maladie justifié ne comptent pas.
  */
-export function computeHoursOwed(links: ReplacementLink[]): HoursOwed[] {
+export function computeHoursOwed(links: ReplacementLink[], absences: AbsenceLike[] = []): HoursOwed[] {
   // Clé de paire ordonnée → heures dues par le premier au second (négatif = l'inverse)
   const balances = new Map<string, number>()
   for (const l of links) {
     if (l.replacedEmployeeId === l.replacementEmployeeId) continue
+    if (isDuringJustifiedSickLeave(l.replacedEmployeeId, l.date, absences)) continue
     const [a, b] = [l.replacedEmployeeId, l.replacementEmployeeId].sort()
     const sign = l.replacedEmployeeId === a ? 1 : -1
     const key = `${a}|${b}`

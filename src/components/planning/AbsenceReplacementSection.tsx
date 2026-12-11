@@ -7,7 +7,7 @@ import { getShifts } from '@/services/shiftService'
 import { getContractsForEmployer, type ContractWithEmployee } from '@/services/contractService'
 import { getAbsencesForEmployer } from '@/services/absenceService'
 import { createReplacementShifts, getReplacementLinks } from '@/services/replacementService'
-import { buildReplacementPlan, computeHoursOwed, type ReplacementLink } from '@/lib/absence/replacement'
+import { buildReplacementPlan, computeHoursOwed, isJustifiedSickLeave, type ReplacementLink } from '@/lib/absence/replacement'
 import { formatCurrency } from '@/lib/compliance'
 import type { AbsenceForValidation } from '@/lib/compliance'
 import { toaster } from '@/lib/toaster'
@@ -33,6 +33,7 @@ export function AbsenceReplacementSection({ absence, employerId }: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [shifts, setShifts] = useState<Shift[]>([])
   const [contracts, setContracts] = useState<ContractWithEmployee[]>([])
+  const [absences, setAbsences] = useState<Absence[]>([])
   const [approvedAbsences, setApprovedAbsences] = useState<AbsenceForValidation[]>([])
   const [links, setLinks] = useState<ReplacementLink[]>([])
   const [assignments, setAssignments] = useState<Record<string, string | null>>({})
@@ -49,6 +50,7 @@ export function AbsenceReplacementSection({ absence, employerId }: Props) {
       ])
       setShifts(s)
       setContracts(c)
+      setAbsences(a)
       setApprovedAbsences(a.filter((x) => x.status === 'approved').map((x) => ({
         id: x.id,
         employeeId: x.employeeId,
@@ -102,7 +104,7 @@ export function AbsenceReplacementSection({ absence, employerId }: Props) {
     approvedAbsences,
   }), [toCover, assignments, candidates, shifts, approvedAbsences])
 
-  const owed = computeHoursOwed(links).filter(
+  const owed = computeHoursOwed(links, absences).filter(
     (o) => o.debtorEmployeeId === absence.employeeId || o.creditorEmployeeId === absence.employeeId
   )
 
@@ -239,6 +241,14 @@ export function AbsenceReplacementSection({ absence, employerId }: Props) {
             </Text>
           ))}
         </Stack>
+      )}
+
+      {absence.absenceType === 'sick' && (
+        <Text fontSize="sm" color="text.secondary">
+          {isJustifiedSickLeave(absence)
+            ? 'Arrêt maladie justifié : les heures remplacées pendant l\'arrêt ne sont pas dues.'
+            : 'Sans justificatif médical, les heures remplacées seront dues par l\'auxiliaire absent.'}
+        </Text>
       )}
 
       {owed.length > 0 && (
