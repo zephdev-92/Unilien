@@ -148,7 +148,8 @@ export interface ShiftRow {
   end_time: string
   status: string
   shift_type: string
-  employerFirstName: string | null
+  /** Prénom de l'autre partie : l'employeur (agenda d'un auxi) ou l'auxi (agenda d'un employeur) */
+  counterpartFirstName: string | null
 }
 
 /** ID d'événement Google déterministe (base32hex) : une intervention = un événement, sans doublon. */
@@ -171,7 +172,7 @@ export function shiftToEvent(shift: ShiftRow, siteUrl: string) {
   const label = SHIFT_TYPE_LABELS[shift.shift_type] ?? 'Intervention'
   return {
     id: eventId(shift.id),
-    summary: shift.employerFirstName ? `${label} · ${shift.employerFirstName}` : label,
+    summary: shift.counterpartFirstName ? `${label} · ${shift.counterpartFirstName}` : label,
     description: `Détails dans Unilien : ${siteUrl}/planning`,
     start: { dateTime: `${shift.date}T${start}:00`, timeZone: TIME_ZONE },
     end: { dateTime: `${endDate}T${end}:00`, timeZone: TIME_ZONE },
@@ -195,19 +196,28 @@ export async function deleteEvent(accessToken: string, calendarId: string, shift
   if (!res.ok && res.status !== 404 && res.status !== 410) throw new Error(`Google event delete error: ${res.status}`)
 }
 
-/** Interventions à synchroniser : J-7 → J+90, hors annulées/absences. */
-export async function loadEmployeeShifts(admin: SupabaseClient, employeeId: string): Promise<ShiftRow[]> {
+export type CalendarRole = 'employee' | 'employer'
+
+/**
+ * Interventions à synchroniser : J-7 → J+90, hors annulées/absences.
+ * Auxi : ses interventions (titre = prénom de l'employeur).
+ * Employeur : toutes celles de son équipe (titre = prénom de l'auxi).
+ */
+export async function loadShiftsFor(admin: SupabaseClient, userId: string, role: CalendarRole): Promise<ShiftRow[]> {
   const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
+  const counterpart = role === 'employee'
+    ? 'party:employers(profile:profiles(first_name))'
+    : 'party:employees(profile:profiles(first_name))'
   const { data, error } = await admin
     .from('shifts')
-    .select('id, date, start_time, end_time, status, shift_type, contract:contracts!inner(employee_id, employer:employers(profile:profiles(first_name)))')
-    .eq('contract.employee_id', employeeId)
+    .select(`id, date, start_time, end_time, status, shift_type, contract:contracts!inner(employee_id, employer_id, ${counterpart})`)
+    .eq(role === 'employee' ? 'contract.employee_id' : 'contract.employer_id', userId)
     .in('status', ['planned', 'completed'])
     .gte('date', day(-7))
     .lte('date', day(90))
   if (error) throw new Error(`Load shifts error: ${error.message}`)
-  type Row = Omit<ShiftRow, 'employerFirstName'> & {
-    contract: { employer: { profile: { first_name: string | null } | null } | null } | null
+  type Row = Omit<ShiftRow, 'counterpartFirstName'> & {
+    contract: { party: { profile: { first_name: string | null } | null } | null } | null
   }
   return ((data ?? []) as unknown as Row[]).map((s) => ({
     id: s.id,
@@ -216,6 +226,6 @@ export async function loadEmployeeShifts(admin: SupabaseClient, employeeId: stri
     end_time: s.end_time,
     status: s.status,
     shift_type: s.shift_type,
-    employerFirstName: s.contract?.employer?.profile?.first_name ?? null,
+    counterpartFirstName: s.contract?.party?.profile?.first_name ?? null,
   }))
 }

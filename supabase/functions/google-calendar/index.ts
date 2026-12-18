@@ -1,6 +1,6 @@
 // ============================================
 // SUPABASE EDGE FUNCTION: google-calendar
-// Connexion de l'agenda Google d'un auxiliaire (salarié uniquement) :
+// Connexion de l'agenda Google d'un auxiliaire ou d'un employeur :
 // - POST { action: 'connect' }    (JWT) → URL d'autorisation Google
 // - GET  ?code&state               (callback Google, sans JWT, state signé)
 //   → crée l'agenda « Unilien », stocke le refresh token chiffré,
@@ -20,7 +20,8 @@ import {
   deleteCalendar,
   encryptToken,
   exchangeCode,
-  loadEmployeeShifts,
+  loadShiftsFor,
+  type CalendarRole,
   revokeToken,
   shiftToEvent,
   signState,
@@ -85,8 +86,8 @@ serve(async (req: Request) => {
     }
 
     const { data: profile } = await admin.from('profiles').select('role').eq('id', user.id).maybeSingle()
-    if (profile?.role !== 'employee') {
-      return json({ error: 'La synchronisation agenda est réservée aux auxiliaires.' }, 403)
+    if (profile?.role !== 'employee' && profile?.role !== 'employer') {
+      return json({ error: 'La synchronisation agenda est réservée aux auxiliaires et aux employeurs.' }, 403)
     }
 
     const { action } = (await req.json()) as { action?: string }
@@ -133,7 +134,9 @@ async function handleCallback(url: URL): Promise<Response> {
     })
     if (error) throw new Error(`Store connection error: ${error.message}`)
 
-    await backfill(admin, userId, tokens.access_token, calendarId)
+    // Rôle relu en base (le state ne porte que l'id)
+    const { data: profile } = await admin.from('profiles').select('role').eq('id', userId).maybeSingle()
+    await backfill(admin, userId, profile?.role as CalendarRole, tokens.access_token, calendarId)
     return backToSettings('connected')
   } catch (err) {
     console.error('google-calendar callback error:', err instanceof Error ? err.message : err)
@@ -141,9 +144,9 @@ async function handleCallback(url: URL): Promise<Response> {
   }
 }
 
-async function backfill(admin: SupabaseClient, userId: string, accessToken: string, calendarId: string) {
+async function backfill(admin: SupabaseClient, userId: string, role: CalendarRole, accessToken: string, calendarId: string) {
   try {
-    const shifts = await loadEmployeeShifts(admin, userId)
+    const shifts = await loadShiftsFor(admin, userId, role)
     for (const shift of shifts) {
       await upsertEvent(accessToken, calendarId, shiftToEvent(shift, siteUrl()))
     }

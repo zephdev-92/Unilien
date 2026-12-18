@@ -1,6 +1,9 @@
 # Synchro Google Agenda des auxiliaires
 
-Un auxiliaire connecte son compte Google depuis **Paramètres > Agenda**. Unilien crée un agenda « Unilien » dans son compte et y copie ses interventions (J-7 → J+90, hors annulées/absences).
+Un auxiliaire ou un employeur connecte son compte Google depuis **Paramètres > Agenda**. Unilien crée un agenda « Unilien » dans son compte et y copie les interventions (J-7 → J+90, hors annulées/absences) :
+
+- **auxiliaire** : ses interventions, titre « Intervention · <prénom employeur> »
+- **employeur** : toutes les interventions de son équipe, titre « Intervention · <prénom auxi> »
 
 - **PR 1** (ce document) : connexion / déconnexion OAuth + remplissage initial
 - **PR 2** : synchro automatique à chaque création/modification/suppression d'intervention
@@ -13,13 +16,13 @@ Un auxiliaire connecte son compte Google depuis **Paramètres > Agenda**. Unilie
 | `supabase/migrations/007_calendar_connections.sql` | Table `calendar_connections` (1 ligne par user). Client : lecture des colonnes d'état seulement, jamais le token, aucune écriture |
 | `supabase/functions/google-calendar/` | `POST {action:'connect'}` → URL Google ; `GET ?code&state` → callback ; `POST {action:'disconnect'}` |
 | `supabase/functions/_shared/googleCalendar.ts` | Chiffrement du token, state signé, appels API Calendar, construction des événements |
-| `src/components/settings/AgendaPanel.tsx` | UI (rôle `employee` uniquement) |
+| `src/components/settings/AgendaPanel.tsx` | UI (rôles `employee` et `employer`, pas les aidants) |
 
 **Sécurité**
 - Scope `calendar.app.created` : Unilien ne voit et ne modifie que l'agenda qu'il a créé, pas les événements perso.
 - Refresh token chiffré AES-GCM avec `CALENDAR_TOKEN_KEY` (hors base) : un dump de la BDD seul ne suffit pas.
 - `state` OAuth signé HMAC (user id + expiration 10 min) : anti-CSRF, lie le callback au bon compte.
-- Contenu des événements minimal : type, horaire, prénom de l'employeur, lien vers l'app. Pas d'adresse, de notes ni de donnée de santé.
+- Contenu des événements minimal : type, horaire, prénom de l'autre partie, lien vers l'app. Pas d'adresse, de notes ni de donnée de santé.
 - Le callback Google n'a pas de JWT : nécessite `FUNCTIONS_VERIFY_JWT=false` (déjà le cas en prod).
 
 ## Mise en place

@@ -104,8 +104,8 @@ export function AgendaPanel() {
             <VStack align="stretch" gap={4}>
               <Text fontSize="sm" color="text.muted">
                 Unilien crée un agenda « Unilien » dans votre compte Google et n’a accès qu’à celui-là :
-                vos autres événements restent privés. Seuls l’horaire, le type d’intervention et le prénom
-                de l’employeur y sont copiés — jamais d’adresse ni d’information médicale.
+                vos autres événements restent privés. Seuls l’horaire, le type d’intervention et un prénom
+                (employeur ou auxiliaire) y sont copiés — jamais d’adresse ni d’information médicale.
               </Text>
               <HStack>
                 <PrimaryButton onClick={handleConnect} loading={busy}>
