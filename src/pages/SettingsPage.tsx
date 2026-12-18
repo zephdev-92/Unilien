@@ -24,6 +24,7 @@ import {
   InterventionsPanel,
   ConventionPanel,
   PchPanel,
+  AgendaPanel,
   ApparencePanel,
   AccessibilitePanel,
   DonneesPanel,
@@ -75,6 +76,7 @@ export function SettingsPage() {
           {activePanel === 'interventions' && <InterventionsPanel />}
           {activePanel === 'convention' && <ConventionPanel />}
           {activePanel === 'pch' && <PchPanel />}
+          {activePanel === 'agenda' && <AgendaPanel />}
           {activePanel === 'apparence' && <ApparencePanel />}
           {activePanel === 'accessibilite' && <AccessibilitePanel />}
           {activePanel === 'donnees' && <DonneesPanel userId={profile.id} />}
