@@ -1,6 +1,6 @@
 // ============================================
 // Google Agenda : chiffrement du refresh token, OAuth, événements.
-// Partagé entre `google-calendar` (connexion) et la future synchro.
+// Utilisé par l'Edge Function `google-calendar` (connexion et synchro).
 // ============================================
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0'
 
@@ -69,6 +69,25 @@ export async function verifyState(state: string): Promise<string | null> {
   } catch {
     return null
   }
+}
+
+/**
+ * Secret des appels internes DB → fonction (triggers pg_net), dérivé de CALENDAR_TOKEN_KEY :
+ * pas de variable d'env en plus. Même valeur dans le secret Vault `calendar_sync_secret`.
+ */
+async function syncSecret(): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.sign('HMAC', await deriveKey('hmac'), enc.encode('calendar-sync')))
+}
+
+export async function verifySyncSecret(received: string | null): Promise<boolean> {
+  if (!received) return false
+  const expected = await syncSecret()
+  const got = enc.encode(received)
+  const exp = enc.encode(b64url(expected))
+  // Comparaison à temps constant
+  let diff = got.length ^ exp.length
+  for (let i = 0; i < exp.length; i++) diff |= exp[i] ^ (got[i] ?? 0)
+  return diff === 0
 }
 
 // ─── OAuth ─────────────────────────────────────────────────────────────────
@@ -202,19 +221,19 @@ export type CalendarRole = 'employee' | 'employer'
  * Interventions à synchroniser : J-7 → J+90, hors annulées/absences.
  * Auxi : ses interventions (titre = prénom de l'employeur).
  * Employeur : toutes celles de son équipe (titre = prénom de l'auxi).
+ * Avec `shiftId` : cette intervention seule, sans fenêtre de dates (synchro d'une modification).
  */
-export async function loadShiftsFor(admin: SupabaseClient, userId: string, role: CalendarRole): Promise<ShiftRow[]> {
+export async function loadShiftsFor(admin: SupabaseClient, userId: string, role: CalendarRole, shiftId?: string): Promise<ShiftRow[]> {
   const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
   const counterpart = role === 'employee'
     ? 'party:employers(profile:profiles(first_name))'
     : 'party:employees(profile:profiles(first_name))'
-  const { data, error } = await admin
+  const query = admin
     .from('shifts')
     .select(`id, date, start_time, end_time, status, shift_type, contract:contracts!inner(employee_id, employer_id, ${counterpart})`)
     .eq(role === 'employee' ? 'contract.employee_id' : 'contract.employer_id', userId)
     .in('status', ['planned', 'completed'])
-    .gte('date', day(-7))
-    .lte('date', day(90))
+  const { data, error } = await (shiftId ? query.eq('id', shiftId) : query.gte('date', day(-7)).lte('date', day(90)))
   if (error) throw new Error(`Load shifts error: ${error.message}`)
   type Row = Omit<ShiftRow, 'counterpartFirstName'> & {
     contract: { party: { profile: { first_name: string | null } | null } | null } | null

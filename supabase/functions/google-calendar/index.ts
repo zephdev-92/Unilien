@@ -6,6 +6,9 @@
 //   → crée l'agenda « Unilien », stocke le refresh token chiffré,
 //     remplit l'agenda avec les interventions à venir
 // - POST { action: 'disconnect' } (JWT) → supprime l'agenda, révoque le token
+// - POST interne (triggers pg_net, header x-calendar-sync-secret, mig 008) :
+//   { action: 'sync-shift', shift_id, user_ids } → réconcilie l'événement
+//   { action: 'cleanup', calendar_id, refresh_token_enc } → connexion supprimée
 // Requiert FUNCTIONS_VERIFY_JWT=false (le callback Google n'a pas de JWT).
 // ============================================
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
@@ -18,6 +21,7 @@ import {
   createUnilienCalendar,
   decryptToken,
   deleteCalendar,
+  deleteEvent,
   encryptToken,
   exchangeCode,
   loadShiftsFor,
@@ -27,6 +31,7 @@ import {
   signState,
   upsertEvent,
   verifyState,
+  verifySyncSecret,
 } from '../_shared/googleCalendar.ts'
 
 const rateLimiter = createRateLimiter(5)
@@ -72,6 +77,10 @@ serve(async (req: Request) => {
       status,
       headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
     })
+
+  if (req.headers.has('x-calendar-sync-secret')) {
+    return await handleInternal(req)
+  }
 
   try {
     const authHeader = req.headers.get('authorization')
@@ -141,6 +150,74 @@ async function handleCallback(url: URL): Promise<Response> {
   } catch (err) {
     console.error('google-calendar callback error:', err instanceof Error ? err.message : err)
     return backToSettings('error')
+  }
+}
+
+/** Appels des triggers DB (pg_net, réseau Docker interne). Pas de CORS : jamais appelé par un navigateur. */
+async function handleInternal(req: Request): Promise<Response> {
+  if (!(await verifySyncSecret(req.headers.get('x-calendar-sync-secret')))) {
+    return new Response('Forbidden', { status: 403 })
+  }
+  const body = (await req.json()) as {
+    action?: string
+    shift_id?: string
+    user_ids?: string[]
+    calendar_id?: string
+    refresh_token_enc?: string
+  }
+  const admin = adminClient()
+
+  if (body.action === 'sync-shift' && body.shift_id && Array.isArray(body.user_ids)) {
+    for (const userId of body.user_ids) {
+      await syncShift(admin, userId, body.shift_id)
+    }
+    return new Response('ok')
+  }
+  if (body.action === 'cleanup' && body.calendar_id && body.refresh_token_enc) {
+    try {
+      const refreshToken = await decryptToken(body.refresh_token_enc)
+      await deleteCalendar(await accessTokenFrom(refreshToken), body.calendar_id)
+      await revokeToken(refreshToken)
+    } catch (err) {
+      // Attendu après un « Déconnecter » : agenda et token déjà supprimés
+      console.error('google-calendar cleanup:', err instanceof Error ? err.message : err)
+    }
+    return new Response('ok')
+  }
+  return new Response('Bad request', { status: 400 })
+}
+
+/**
+ * Réconcilie l'événement d'une intervention avec son état courant en base :
+ * présente et synchronisable → créé/mis à jour, sinon (supprimée, annulée, absence, autre contrat) → supprimé.
+ * Idempotent : l'ordre d'arrivée des appels pg_net n'a pas d'importance.
+ */
+async function syncShift(admin: SupabaseClient, userId: string, shiftId: string): Promise<void> {
+  const { data: conn } = await admin
+    .from('calendar_connections')
+    .select('calendar_id, refresh_token_enc')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (!conn) return
+
+  try {
+    const { data: profile } = await admin.from('profiles').select('role').eq('id', userId).maybeSingle()
+    const accessToken = await accessTokenFrom(await decryptToken(conn.refresh_token_enc))
+    const [shift] = await loadShiftsFor(admin, userId, profile?.role as CalendarRole, shiftId)
+    if (shift) {
+      await upsertEvent(accessToken, conn.calendar_id, shiftToEvent(shift, siteUrl()))
+    } else {
+      await deleteEvent(accessToken, conn.calendar_id, shiftId)
+    }
+    await admin.from('calendar_connections')
+      .update({ last_synced_at: new Date().toISOString(), sync_error: null })
+      .eq('user_id', userId)
+  } catch (err) {
+    // Effacé à la prochaine synchro réussie
+    console.error('google-calendar sync error:', err instanceof Error ? err.message : err)
+    await admin.from('calendar_connections')
+      .update({ sync_error: 'La synchronisation a échoué.' })
+      .eq('user_id', userId)
   }
 }
 
