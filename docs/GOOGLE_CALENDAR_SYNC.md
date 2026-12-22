@@ -1,13 +1,13 @@
-# Synchro Google Agenda des auxiliaires
+# Synchro Google Agenda / Outlook
 
-Un auxiliaire ou un employeur connecte son compte Google depuis **Paramètres > Agenda**. Unilien crée un agenda « Unilien » dans son compte et y copie les interventions (J-7 → J+90, hors annulées/absences) :
+Un auxiliaire ou un employeur connecte son compte Google ou Microsoft (un seul à la fois) depuis **Paramètres > Agenda**. Unilien crée un agenda « Unilien » dans son compte et y copie les interventions (J-7 → J+90, hors annulées/absences) :
 
 - **auxiliaire** : ses interventions, titre « Intervention · <prénom employeur> »
 - **employeur** : toutes les interventions de son équipe, titre « Intervention · <prénom auxi> »
 
 - **PR 1** : connexion / déconnexion OAuth + remplissage initial
 - **PR 2** : synchro automatique à chaque création/modification/suppression d'intervention (triggers DB + pg_net)
-- **PR 3** : Outlook (Microsoft Graph)
+- **PR 3** : Outlook (Microsoft Graph), même fonction et mêmes triggers, voir [Outlook](#outlook-microsoft-graph)
 
 ## Architecture
 
@@ -90,6 +90,36 @@ Sans ce secret, les triggers ne font rien. Si `CALENDAR_TOKEN_KEY` change, le re
 ### 4. Staging
 
 Le callback passe par `api-staging.unilien.app`, qui n'a pas de basic auth (seul `staging.unilien.app` en a) : rien à exclure dans Caddy.
+
+## Outlook (Microsoft Graph)
+
+Code : `supabase/functions/_shared/outlookCalendar.ts` (mêmes exports que `googleCalendar.ts`). Différences avec Google :
+
+- **Accès large** : pas de scope limité à l'agenda créé. `Calendars.ReadWrite` couvre tous les agendas du compte ; le code ne touche que `calendar_id`. Le panneau Agenda et la page confidentialité le disent. Un vol des tokens **et** de `CALENDAR_TOKEN_KEY` exposerait donc tous les agendas Outlook connectés.
+- **Pas de révocation par l'app** : la déconnexion supprime l'agenda et notre token ; l'utilisateur retire l'autorisation depuis son compte Microsoft.
+- **Refresh token tournant** : restocké à chaque synchro. Sans aucune synchro pendant ~90 jours, il expire → `sync_error`, reconnexion nécessaire.
+- **Id d'événement** : non choisissable, l'id d'intervention est dans une propriété étendue (`UnilienShiftId`).
+
+### Mise en place
+
+1. **Entra admin center > App registrations > New registration** : app dédiée (séparée du login), comptes « any organizational directory **and personal Microsoft accounts** ».
+2. **Authentication > Web** (pas SPA : tokens limités à 24 h), redirect URI : les mêmes que Google (`.../functions/v1/google-calendar`, le `state` signé porte le fournisseur).
+3. **API permissions > Microsoft Graph > Delegated** : `Calendars.ReadWrite` et `offline_access`.
+4. **Certificates & secrets** : créer un secret et **noter sa date d'expiration** : passée cette date, toutes les synchros Outlook échouent.
+5. `.env` puis service `functions` du `docker-compose.yml` :
+
+```bash
+OUTLOOK_CALENDAR_CLIENT_ID=...
+OUTLOOK_CALENDAR_CLIENT_SECRET=...
+```
+
+```yaml
+      OUTLOOK_CALENDAR_CLIENT_ID: ${OUTLOOK_CALENDAR_CLIENT_ID}
+      OUTLOOK_CALENDAR_CLIENT_SECRET: ${OUTLOOK_CALENDAR_CLIENT_SECRET}
+```
+
+6. `docker compose up -d --force-recreate --no-deps functions`
+7. Migration `009_outlook_calendar.sql`, **avant** la release.
 
 ## Test manuel
 

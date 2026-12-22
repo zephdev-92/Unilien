@@ -4,15 +4,15 @@ import { renderWithProviders } from '@/test/helpers'
 import { AgendaPanel } from './AgendaPanel'
 import {
   getCalendarConnection,
-  startGoogleCalendarConnection,
-  disconnectGoogleCalendar,
+  startCalendarConnection,
+  disconnectCalendar,
 } from '@/services/calendarSyncService'
 import { toaster } from '@/lib/toaster'
 
 vi.mock('@/services/calendarSyncService', () => ({
   getCalendarConnection: vi.fn(),
-  startGoogleCalendarConnection: vi.fn(),
-  disconnectGoogleCalendar: vi.fn(),
+  startCalendarConnection: vi.fn(),
+  disconnectCalendar: vi.fn(),
 }))
 
 const connected = {
@@ -34,24 +34,43 @@ describe('AgendaPanel', () => {
 
   it('propose la connexion quand aucun agenda n’est connecté', async () => {
     vi.mocked(getCalendarConnection).mockResolvedValue(null)
-    vi.mocked(startGoogleCalendarConnection).mockRejectedValue(new Error('Google injoignable'))
+    vi.mocked(startCalendarConnection).mockRejectedValue(new Error('Google injoignable'))
     renderWithProviders(<AgendaPanel />)
 
     fireEvent.click(await screen.findByRole('button', { name: /connecter google agenda/i }))
 
     await waitFor(() => expect(toaster.error).toHaveBeenCalledWith({ title: 'Google injoignable' }))
-    expect(startGoogleCalendarConnection).toHaveBeenCalled()
+    expect(startCalendarConnection).toHaveBeenCalledWith('google')
+  })
+
+  it('prévient de l’accès large de Microsoft et connecte Outlook', async () => {
+    vi.mocked(getCalendarConnection).mockResolvedValue(null)
+    vi.mocked(startCalendarConnection).mockRejectedValue(new Error('Microsoft injoignable'))
+    renderWithProviders(<AgendaPanel />)
+
+    fireEvent.click(await screen.findByRole('button', { name: /connecter outlook/i }))
+
+    expect(screen.getByText(/couvre tous vos agendas/i)).toBeInTheDocument()
+    await waitFor(() => expect(startCalendarConnection).toHaveBeenCalledWith('outlook'))
+  })
+
+  it('affiche une connexion Outlook sous son nom', async () => {
+    vi.mocked(getCalendarConnection).mockResolvedValue({ ...connected, provider: 'outlook' })
+    renderWithProviders(<AgendaPanel />)
+
+    expect(await screen.findByText('Outlook connecté')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /déconnecter outlook/i })).toBeInTheDocument()
   })
 
   it('affiche l’état connecté et permet de déconnecter', async () => {
     vi.mocked(getCalendarConnection).mockResolvedValue(connected)
-    vi.mocked(disconnectGoogleCalendar).mockResolvedValue()
+    vi.mocked(disconnectCalendar).mockResolvedValue()
     renderWithProviders(<AgendaPanel />)
 
     expect(await screen.findByText('Google Agenda connecté')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /déconnecter google agenda/i }))
 
-    await waitFor(() => expect(disconnectGoogleCalendar).toHaveBeenCalled())
+    await waitFor(() => expect(disconnectCalendar).toHaveBeenCalled())
     expect(await screen.findByRole('button', { name: /^connecter google agenda/i })).toBeInTheDocument()
   })
 

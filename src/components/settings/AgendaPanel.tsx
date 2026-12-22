@@ -7,22 +7,35 @@ import { toaster } from '@/lib/toaster'
 import { logger } from '@/lib/logger'
 import {
   getCalendarConnection,
-  startGoogleCalendarConnection,
-  disconnectGoogleCalendar,
+  startCalendarConnection,
+  disconnectCalendar,
   type CalendarConnection,
+  type CalendarProvider,
 } from '@/services/calendarSyncService'
 import { PanelHeader } from './SettingsShared'
 
+const PROVIDERS = {
+  google: {
+    name: 'Google Agenda',
+    disconnected: 'L’agenda « Unilien » a été supprimé de votre compte Google.',
+  },
+  outlook: {
+    name: 'Outlook',
+    // Microsoft ne permet pas à l'app de retirer elle-même son autorisation
+    disconnected: 'L’agenda « Unilien » a été supprimé. Pour retirer aussi l’autorisation, ouvrez les applications autorisées de votre compte Microsoft.',
+  },
+} as const
+
 const CALLBACK_MESSAGES = {
-  connected: { type: 'success', title: 'Google Agenda connecté', description: 'Vos interventions apparaissent dans l’agenda « Unilien ».' },
-  denied: { type: 'warning', title: 'Connexion annulée', description: 'L’accès à Google Agenda n’a pas été autorisé.' },
+  connected: { type: 'success', title: 'Agenda connecté', description: 'Vos interventions apparaissent dans l’agenda « Unilien ».' },
+  denied: { type: 'warning', title: 'Connexion annulée', description: 'L’accès à votre agenda n’a pas été autorisé.' },
   error: { type: 'error', title: 'Connexion impossible', description: 'Réessayez dans quelques minutes.' },
 } as const
 
 export function AgendaPanel() {
   const [connection, setConnection] = useState<CalendarConnection | null>(null)
   const [loading, setLoading] = useState(true)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<CalendarProvider | null>(null)
 
   const refresh = useCallback(async () => {
     try {
@@ -46,26 +59,26 @@ export function AgendaPanel() {
     }
   }, [refresh])
 
-  const handleConnect = async () => {
-    setBusy(true)
+  const handleConnect = async (provider: CalendarProvider) => {
+    setBusy(provider)
     try {
-      window.location.assign(await startGoogleCalendarConnection())
+      window.location.assign(await startCalendarConnection(provider))
     } catch (err) {
       toaster.error({ title: err instanceof Error ? err.message : 'Connexion impossible' })
-      setBusy(false)
+      setBusy(null)
     }
   }
 
-  const handleDisconnect = async () => {
-    setBusy(true)
+  const handleDisconnect = async ({ provider }: CalendarConnection) => {
+    setBusy(provider)
     try {
-      await disconnectGoogleCalendar()
+      await disconnectCalendar()
       setConnection(null)
-      toaster.success({ title: 'Google Agenda déconnecté', description: 'L’agenda « Unilien » a été supprimé de votre compte Google.' })
+      toaster.success({ title: `${PROVIDERS[provider].name} déconnecté`, description: PROVIDERS[provider].disconnected })
     } catch (err) {
       toaster.error({ title: err instanceof Error ? err.message : 'Erreur lors de la déconnexion' })
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
@@ -73,7 +86,7 @@ export function AgendaPanel() {
     <VStack gap={6} align="stretch">
       <PanelHeader
         title="Agenda"
-        subtitle="Retrouvez vos interventions dans votre agenda Google, mises à jour automatiquement."
+        subtitle="Retrouvez vos interventions dans votre agenda Google ou Outlook, mises à jour automatiquement."
       />
 
       <Card.Root>
@@ -83,7 +96,7 @@ export function AgendaPanel() {
           ) : connection ? (
             <VStack align="stretch" gap={4}>
               <Box>
-                <Text fontWeight="semibold">Google Agenda connecté</Text>
+                <Text fontWeight="semibold">{PROVIDERS[connection.provider].name} connecté</Text>
                 <Text fontSize="sm" color="text.muted">
                   Depuis le {format(connection.createdAt, 'd MMMM yyyy', { locale: fr })}
                   {connection.lastSyncedAt && ` · dernière synchronisation le ${format(connection.lastSyncedAt, "d MMMM 'à' HH'h'mm", { locale: fr })}`}
@@ -95,22 +108,36 @@ export function AgendaPanel() {
                 </Box>
               )}
               <HStack>
-                <Button variant="outline" onClick={handleDisconnect} loading={busy}>
-                  Déconnecter Google Agenda
+                <Button variant="outline" onClick={() => handleDisconnect(connection)} loading={busy !== null}>
+                  Déconnecter {PROVIDERS[connection.provider].name}
                 </Button>
               </HStack>
             </VStack>
           ) : (
             <VStack align="stretch" gap={4}>
               <Text fontSize="sm" color="text.muted">
-                Unilien crée un agenda « Unilien » dans votre compte Google et n’a accès qu’à celui-là :
-                vos autres événements restent privés. Seuls l’horaire, le type d’intervention et un prénom
-                (employeur ou auxiliaire) y sont copiés — jamais d’adresse ni d’information médicale.
+                Unilien crée un agenda « Unilien » dans votre compte. Seuls l’horaire, le type
+                d’intervention et un prénom (employeur ou auxiliaire) y sont copiés — jamais d’adresse
+                ni d’information médicale.
               </Text>
-              <HStack>
-                <PrimaryButton onClick={handleConnect} loading={busy}>
-                  Connecter Google Agenda
-                </PrimaryButton>
+              <Text fontSize="sm" color="text.muted">
+                <strong>Google</strong> : Unilien n’a accès qu’à cet agenda, vos autres événements restent privés.
+              </Text>
+              <Text fontSize="sm" color="text.muted">
+                <strong>Outlook</strong> : Microsoft ne propose pas d’accès limité à un seul agenda. L’autorisation
+                demandée couvre tous vos agendas, mais Unilien ne lit et ne modifie que l’agenda « Unilien ».
+              </Text>
+              <HStack flexWrap="wrap">
+                {(['google', 'outlook'] as const).map((provider) => (
+                  <PrimaryButton
+                    key={provider}
+                    onClick={() => handleConnect(provider)}
+                    loading={busy === provider}
+                    disabled={busy !== null}
+                  >
+                    Connecter {PROVIDERS[provider].name}
+                  </PrimaryButton>
+                ))}
               </HStack>
             </VStack>
           )}

@@ -1,38 +1,42 @@
 // ============================================
 // SUPABASE EDGE FUNCTION: google-calendar
-// Connexion de l'agenda Google d'un auxiliaire ou d'un employeur :
-// - POST { action: 'connect' }    (JWT) → URL d'autorisation Google
-// - GET  ?code&state               (callback Google, sans JWT, state signé)
+// Connexion de l'agenda Google ou Outlook d'un auxiliaire ou d'un employeur
+// (nom conservé : l'URL est déclarée chez Google et dans les triggers) :
+// - POST { action: 'connect', provider } (JWT) → URL d'autorisation
+// - GET  ?code&state               (callback OAuth, sans JWT, state signé)
 //   → crée l'agenda « Unilien », stocke le refresh token chiffré,
 //     remplit l'agenda avec les interventions à venir
 // - POST { action: 'disconnect' } (JWT) → supprime l'agenda, révoque le token
 // - POST interne (triggers pg_net, header x-calendar-sync-secret, mig 008) :
 //   { action: 'sync-shift', shift_id, user_ids } → réconcilie l'événement
-//   { action: 'cleanup', calendar_id, refresh_token_enc } → connexion supprimée
-// Requiert FUNCTIONS_VERIFY_JWT=false (le callback Google n'a pas de JWT).
+//   { action: 'cleanup', provider, calendar_id, refresh_token_enc } → connexion supprimée
+// Requiert FUNCTIONS_VERIFY_JWT=false (le callback OAuth n'a pas de JWT).
 // ============================================
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0'
 import { createRateLimiter } from '../_shared/rateLimit.ts'
+import * as google from '../_shared/googleCalendar.ts'
+import * as outlook from '../_shared/outlookCalendar.ts'
 import {
-  GOOGLE_SCOPE,
-  accessTokenFrom,
-  authUrl,
-  createUnilienCalendar,
   decryptToken,
-  deleteCalendar,
-  deleteEvent,
   encryptToken,
-  exchangeCode,
   loadShiftsFor,
-  type CalendarRole,
-  revokeToken,
   shiftToEvent,
   signState,
-  upsertEvent,
   verifyState,
   verifySyncSecret,
+  type CalendarRole,
 } from '../_shared/googleCalendar.ts'
+
+const PROVIDERS = { google, outlook }
+type Provider = keyof typeof PROVIDERS
+const isProvider = (p: unknown): p is Provider => p === 'google' || p === 'outlook'
+
+interface StoredConnection {
+  provider: Provider
+  calendar_id: string
+  refresh_token_enc: string
+}
 
 const rateLimiter = createRateLimiter(5)
 
@@ -99,9 +103,11 @@ serve(async (req: Request) => {
       return json({ error: 'La synchronisation agenda est réservée aux auxiliaires et aux employeurs.' }, 403)
     }
 
-    const { action } = (await req.json()) as { action?: string }
+    // Sans provider : ancien front encore en cache (PWA), Google uniquement
+    const { action, provider = 'google' } = (await req.json()) as { action?: string; provider?: string }
     if (action === 'connect') {
-      return json({ url: authUrl(await signState(user.id)) })
+      if (!isProvider(provider)) return json({ error: 'Unknown provider' }, 400)
+      return json({ url: PROVIDERS[provider].authUrl(await signState(user.id, provider)) })
     }
     if (action === 'disconnect') {
       await disconnect(admin, user.id)
@@ -110,7 +116,7 @@ serve(async (req: Request) => {
     return json({ error: 'Unknown action' }, 400)
   } catch (err) {
     console.error('google-calendar error:', err instanceof Error ? err.message : err)
-    return json({ error: 'Erreur lors de la connexion à Google Agenda.' }, 500)
+    return json({ error: 'Erreur lors de la connexion à votre agenda.' }, 500)
   }
 })
 
@@ -119,24 +125,25 @@ async function handleCallback(url: URL): Promise<Response> {
   const state = url.searchParams.get('state')
   if (url.searchParams.get('error') || !code || !state) return backToSettings('denied')
 
-  const userId = await verifyState(state)
-  if (!userId) return backToSettings('error')
+  const verified = await verifyState(state)
+  if (!verified || !isProvider(verified.provider)) return backToSettings('error')
+  const { userId, provider } = verified
+  const api = PROVIDERS[provider]
 
   const admin = adminClient()
   try {
-    const tokens = await exchangeCode(code)
-    // L'utilisateur peut décocher le scope sur l'écran de consentement
-    if (!tokens.refresh_token || !tokens.scope?.split(' ').includes(GOOGLE_SCOPE)) {
+    const tokens = await api.exchangeCode(code)
+    if (!tokens.refresh_token || !api.hasCalendarScope(tokens.scope)) {
       return backToSettings('denied')
     }
 
     // Reconnexion : nettoie l'ancien agenda/token avant de le remplacer
     await disconnect(admin, userId).catch(() => {})
 
-    const calendarId = await createUnilienCalendar(tokens.access_token)
+    const calendarId = await api.createUnilienCalendar(tokens.access_token)
     const { error } = await admin.from('calendar_connections').upsert({
       user_id: userId,
-      provider: 'google',
+      provider,
       calendar_id: calendarId,
       refresh_token_enc: await encryptToken(tokens.refresh_token),
       sync_error: null,
@@ -145,7 +152,7 @@ async function handleCallback(url: URL): Promise<Response> {
 
     // Rôle relu en base (le state ne porte que l'id)
     const { data: profile } = await admin.from('profiles').select('role').eq('id', userId).maybeSingle()
-    await backfill(admin, userId, profile?.role as CalendarRole, tokens.access_token, calendarId)
+    await backfill(admin, provider, userId, profile?.role as CalendarRole, tokens.access_token, calendarId)
     return backToSettings('connected')
   } catch (err) {
     console.error('google-calendar callback error:', err instanceof Error ? err.message : err)
@@ -162,6 +169,7 @@ async function handleInternal(req: Request): Promise<Response> {
     action?: string
     shift_id?: string
     user_ids?: string[]
+    provider?: string
     calendar_id?: string
     refresh_token_enc?: string
   }
@@ -175,9 +183,10 @@ async function handleInternal(req: Request): Promise<Response> {
   }
   if (body.action === 'cleanup' && body.calendar_id && body.refresh_token_enc) {
     try {
-      const refreshToken = await decryptToken(body.refresh_token_enc)
-      await deleteCalendar(await accessTokenFrom(refreshToken), body.calendar_id)
-      await revokeToken(refreshToken)
+      // Sans provider : trigger d'avant la migration 009
+      const provider = body.provider ?? 'google'
+      if (!isProvider(provider)) return new Response('Bad request', { status: 400 })
+      await removeRemote({ provider, calendar_id: body.calendar_id, refresh_token_enc: body.refresh_token_enc })
     } catch (err) {
       // Attendu après un « Déconnecter » : agenda et token déjà supprimés
       console.error('google-calendar cleanup:', err instanceof Error ? err.message : err)
@@ -195,19 +204,27 @@ async function handleInternal(req: Request): Promise<Response> {
 async function syncShift(admin: SupabaseClient, userId: string, shiftId: string): Promise<void> {
   const { data: conn } = await admin
     .from('calendar_connections')
-    .select('calendar_id, refresh_token_enc')
+    .select('provider, calendar_id, refresh_token_enc')
     .eq('user_id', userId)
     .maybeSingle()
   if (!conn) return
 
   try {
     const { data: profile } = await admin.from('profiles').select('role').eq('id', userId).maybeSingle()
-    const accessToken = await accessTokenFrom(await decryptToken(conn.refresh_token_enc))
+    const api = PROVIDERS[conn.provider as Provider]
+    const tokens = await api.refreshTokens(await decryptToken(conn.refresh_token_enc))
+    if (tokens.refresh_token) {
+      // Rotation (Microsoft). Filtre sur l'ancien token : ne pas écraser une reconnexion simultanée
+      await admin.from('calendar_connections')
+        .update({ refresh_token_enc: await encryptToken(tokens.refresh_token) })
+        .eq('user_id', userId)
+        .eq('refresh_token_enc', conn.refresh_token_enc)
+    }
     const [shift] = await loadShiftsFor(admin, userId, profile?.role as CalendarRole, shiftId)
     if (shift) {
-      await upsertEvent(accessToken, conn.calendar_id, shiftToEvent(shift, siteUrl()))
+      await api.upsertEvent(tokens.access_token, conn.calendar_id, shiftToEvent(shift, siteUrl()))
     } else {
-      await deleteEvent(accessToken, conn.calendar_id, shiftId)
+      await api.deleteEvent(tokens.access_token, conn.calendar_id, shiftId)
     }
     await admin.from('calendar_connections')
       .update({ last_synced_at: new Date().toISOString(), sync_error: null })
@@ -221,11 +238,14 @@ async function syncShift(admin: SupabaseClient, userId: string, shiftId: string)
   }
 }
 
-async function backfill(admin: SupabaseClient, userId: string, role: CalendarRole, accessToken: string, calendarId: string) {
+async function backfill(admin: SupabaseClient, provider: Provider, userId: string, role: CalendarRole, accessToken: string, calendarId: string) {
   try {
     const shifts = await loadShiftsFor(admin, userId, role)
-    for (const shift of shifts) {
-      await upsertEvent(accessToken, calendarId, shiftToEvent(shift, siteUrl()))
+    // Par 4 : maximum simultané accepté par Microsoft Graph pour une boîte
+    for (let i = 0; i < shifts.length; i += 4) {
+      await Promise.all(shifts.slice(i, i + 4).map((shift) =>
+        PROVIDERS[provider].upsertEvent(accessToken, calendarId, shiftToEvent(shift, siteUrl()))
+      ))
     }
     await admin.from('calendar_connections')
       .update({ last_synced_at: new Date().toISOString(), sync_error: null })
@@ -239,20 +259,26 @@ async function backfill(admin: SupabaseClient, userId: string, role: CalendarRol
   }
 }
 
+/** Supprime l'agenda « Unilien » chez le fournisseur et révoque l'accès. */
+async function removeRemote(conn: StoredConnection): Promise<void> {
+  const api = PROVIDERS[conn.provider]
+  const refreshToken = await decryptToken(conn.refresh_token_enc)
+  await api.deleteCalendar((await api.refreshTokens(refreshToken)).access_token, conn.calendar_id)
+  await api.revokeToken(refreshToken)
+}
+
 async function disconnect(admin: SupabaseClient, userId: string): Promise<void> {
   const { data: conn } = await admin
     .from('calendar_connections')
-    .select('calendar_id, refresh_token_enc')
+    .select('provider, calendar_id, refresh_token_enc')
     .eq('user_id', userId)
     .maybeSingle()
   if (!conn) return
 
   try {
-    const refreshToken = await decryptToken(conn.refresh_token_enc)
-    await deleteCalendar(await accessTokenFrom(refreshToken), conn.calendar_id)
-    await revokeToken(refreshToken)
+    await removeRemote(conn as StoredConnection)
   } catch (err) {
-    // Token déjà révoqué côté Google : on supprime quand même la connexion
+    // Accès déjà révoqué par l'utilisateur : on supprime quand même la connexion
     console.error('google-calendar disconnect cleanup error:', err instanceof Error ? err.message : err)
   }
 
