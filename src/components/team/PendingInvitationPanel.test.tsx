@@ -47,6 +47,26 @@ describe('PendingInvitationPanel', () => {
     expect(await screen.findByDisplayValue('https://x/verify?token=t')).toBeInTheDocument()
   })
 
+  it("corrige l'email sans envoyer d'invitation", async () => {
+    mockSendInvitation.mockResolvedValue({})
+    const onInvited = vi.fn()
+    renderWithProviders(
+      <PendingInvitationPanel employerId="emp-1" employeeId="u-1" email="alcie@test.fr" onInvited={onInvited} />,
+    )
+    expect(screen.queryByRole('button', { name: /sans inviter/i })).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText(/email du salarié/i), { target: { value: 'alice@test.fr' } })
+    fireEvent.click(screen.getByRole('button', { name: /sans inviter/i }))
+
+    await waitFor(() => expect(onInvited).toHaveBeenCalled())
+    expect(mockSendInvitation).toHaveBeenCalledWith({
+      employerId: 'emp-1',
+      employeeId: 'u-1',
+      delivery: 'none',
+      email: 'alice@test.fr',
+    })
+  })
+
   it("affiche l'erreur renvoyée", async () => {
     mockSendInvitation.mockRejectedValue(new Error('Ce salarié a déjà activé son compte.'))
     renderWithProviders(

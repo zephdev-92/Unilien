@@ -501,11 +501,12 @@ export async function createEmployeeAccount(params: {
 /**
  * Invite un auxiliaire déjà créé mais jamais connecté : par email, ou en
  * renvoyant un lien d'invitation que l'employeur partage lui-même.
+ * `none` corrige seulement son email (l'ancienne invitation est annulée).
  */
 export async function sendEmployeeInvitation(params: {
   employerId: string
   employeeId: string
-  delivery: 'email' | 'link'
+  delivery: 'email' | 'link' | 'none'
   email?: string
 }): Promise<{ link?: string }> {
   const result = await invokeInviteEmployee<{ link?: string }>({ action: 'invite', ...params })

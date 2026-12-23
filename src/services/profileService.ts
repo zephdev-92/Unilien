@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { supabase } from '@/lib/supabase/client'
 import { resolveAvatarUrl } from '@/lib/supabase/avatars'
 import { logger } from '@/lib/logger'
@@ -502,4 +503,28 @@ export async function upsertEmployee(profileId: string, data: Partial<Employee>)
       fields: sensitiveFields,
     })
   }
+}
+
+/**
+ * Demande le changement d'email du compte connecté. Supabase envoie un lien à
+ * l'ancienne ET à la nouvelle adresse ; `profiles.email` suit par trigger (mig 010).
+ */
+export async function requestEmailChange(newEmail: string): Promise<void> {
+  if (!z.string().email().safeParse(newEmail).success) {
+    throw new Error('Adresse email invalide.')
+  }
+  const { error } = await supabase.auth.updateUser(
+    { email: newEmail },
+    { emailRedirectTo: `${window.location.origin}/parametres` },
+  )
+  if (!error) return
+
+  logger.error("Erreur changement d'email:", error.code)
+  if (error.code === 'email_exists' || error.code === 'email_address_invalid') {
+    throw new Error('Cette adresse ne peut pas être utilisée. Essayez-en une autre.')
+  }
+  if (error.code === 'over_email_send_rate_limit') {
+    throw new Error('Trop de demandes. Réessayez dans quelques minutes.')
+  }
+  throw new Error("Le changement d'email a échoué. Réessayez.")
 }

@@ -264,7 +264,11 @@ export function AuxiliaryDetailModal({
                           employerId={details.contract.employerId}
                           employeeId={details.profile.id}
                           email={details.profile.email || undefined}
-                          onInvited={onUpdate}
+                          onInvited={() => {
+                            // L'email a pu être corrigé : l'en-tête doit suivre
+                            getAuxiliaryDetails(contractId).then((data) => data && setDetails(data))
+                            onUpdate()
+                          }}
                         />
                       </Box>
                     )}
@@ -291,6 +295,11 @@ export function AuxiliaryDetailModal({
                       {/* Onglet Informations */}
                       <Tabs.Content value="info">
                         <Stack gap={4}>
+                          {!details.profile.accountPending && (
+                            <Text fontSize="sm" color="text.muted">
+                              Compte activé : seul l'auxiliaire peut changer son email, dans Paramètres &gt; Profil.
+                            </Text>
+                          )}
                           <InfoRow
                             label="Langues parlées"
                             value={

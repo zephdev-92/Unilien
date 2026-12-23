@@ -19,11 +19,14 @@ interface PendingInvitationPanelProps {
  */
 export function PendingInvitationPanel({ employerId, employeeId, email, onInvited }: PendingInvitationPanelProps) {
   const [emailInput, setEmailInput] = useState(email ?? '')
-  const [pending, setPending] = useState<'email' | 'link' | null>(null)
+  const [pending, setPending] = useState<'email' | 'link' | 'none' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [link, setLink] = useState<string | null>(null)
 
-  const invite = async (delivery: 'email' | 'link') => {
+  const newEmail = emailInput.trim().toLowerCase()
+  const emailChanged = newEmail !== '' && newEmail !== (email ?? '').toLowerCase()
+
+  const invite = async (delivery: 'email' | 'link' | 'none') => {
     setPending(delivery)
     setError(null)
     try {
@@ -35,6 +38,10 @@ export function PendingInvitationPanel({ employerId, employeeId, email, onInvite
       })
       if (delivery === 'email') {
         toaster.success({ title: 'Invitation envoyée', description: emailInput.trim() })
+        onInvited()
+      } else if (delivery === 'none') {
+        setLink(null) // annulé côté serveur
+        toaster.success({ title: 'Email enregistré', description: emailInput.trim() })
         onInvited()
       } else if (result.link) {
         setLink(result.link)
@@ -91,6 +98,17 @@ export function PendingInvitationPanel({ employerId, employeeId, email, onInvite
           >
             Copier le lien d'invitation
           </AccessibleButton>
+          {emailChanged && (
+            <AccessibleButton
+              size="sm"
+              variant="ghost"
+              onClick={() => invite('none')}
+              loading={pending === 'none'}
+              disabled={pending !== null}
+            >
+              Enregistrer l'email sans inviter
+            </AccessibleButton>
+          )}
         </Flex>
 
         {link && (

@@ -5,7 +5,8 @@
 //   téléphone). Avec sendInvite + email, envoie aussi l'email d'invitation ;
 //   sinon le compte reste « en attente » mais peut être planifié.
 // - action 'invite' : invite un salarié déjà créé et jamais connecté, par
-//   email ou en renvoyant un lien à partager (SMS, WhatsApp...).
+//   email ou en renvoyant un lien à partager (SMS, WhatsApp...). Avec
+//   delivery 'none', corrige seulement son email.
 // ============================================
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0'
@@ -28,7 +29,7 @@ interface InvitePayload {
   employeeId: string
   employerId: string
   email?: string
-  delivery: 'email' | 'link'
+  delivery: 'email' | 'link' | 'none'
 }
 
 const ALLOWED_ORIGINS = [
@@ -238,7 +239,7 @@ async function createEmployee(admin: SupabaseClient, p: CreatePayload, json: Jso
 }
 
 async function inviteExisting(admin: SupabaseClient, p: InvitePayload, json: Json): Promise<Response> {
-  if (!p.employeeId || (p.delivery !== 'email' && p.delivery !== 'link')) {
+  if (!p.employeeId || !['email', 'link', 'none'].includes(p.delivery)) {
     return json({ error: 'Missing required fields: employeeId, delivery' }, 400)
   }
 
@@ -300,6 +301,7 @@ async function inviteExisting(admin: SupabaseClient, p: InvitePayload, json: Jso
     return json({ success: true })
   }
 
+  // Aussi pour 'none' : un nouveau lien invalide celui déjà parti à la mauvaise adresse
   const { data: link, error } = await admin.auth.admin.generateLink({
     type: 'invite',
     email,
@@ -307,7 +309,11 @@ async function inviteExisting(admin: SupabaseClient, p: InvitePayload, json: Jso
   })
   if (error || !link?.properties?.action_link) {
     console.error('Generate link error:', error)
-    return json({ error: "Impossible de générer le lien d'invitation." }, 500)
+    return json({
+      error: p.delivery === 'none'
+        ? "Email enregistré, mais l'ancienne invitation n'a pas pu être annulée. Réessayez."
+        : "Impossible de générer le lien d'invitation.",
+    }, 500)
   }
-  return json({ success: true, link: link.properties.action_link })
+  return json(p.delivery === 'none' ? { success: true } : { success: true, link: link.properties.action_link })
 }

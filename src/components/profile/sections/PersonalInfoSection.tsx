@@ -281,7 +281,7 @@ export function PersonalInfoSection({ profile, onSave, onAvatarChange }: Persona
               value={profile.email}
               readOnly
               disabled
-              helperText="L'email ne peut pas être modifié"
+              helperText="L'email se modifie dans Paramètres > Profil"
             />
 
             <AccessibleInput

@@ -17,6 +17,7 @@ import type { Address, UserRole } from '@/types'
 import { logger } from '@/lib/logger'
 import { GhostButton, PrimaryButton } from '@/components/ui'
 import { PanelHeader } from './SettingsShared'
+import { ChangeEmailField } from './ChangeEmailField'
 
 interface ProfilPanelProps {
   profile: { id: string; firstName: string; lastName: string; email: string; phone?: string | null; avatarUrl?: string }
@@ -26,7 +27,6 @@ interface ProfilPanelProps {
 export function ProfilPanel({ profile, userRole }: ProfilPanelProps) {
   const [firstName, setFirstName] = useState(profile.firstName)
   const [lastName, setLastName] = useState(profile.lastName)
-  const [email] = useState(profile.email)
   const [phone, setPhone] = useState(profile.phone ?? '')
   const emptyAddress: Address = { street: '', city: '', postalCode: '', country: 'France' }
   const [address, setAddress] = useState<Address>(emptyAddress)
@@ -191,10 +191,7 @@ export function ProfilPanel({ profile, userRole }: ProfilPanelProps) {
               <Field.Label>Nom</Field.Label>
               <Input value={lastName} onChange={(e) => setLastName(e.target.value)} />
             </Field.Root>
-            <Field.Root>
-              <Field.Label>Adresse e-mail</Field.Label>
-              <Input value={email} readOnly />
-            </Field.Root>
+            <ChangeEmailField email={profile.email} />
             <Field.Root>
               <Field.Label>Téléphone</Field.Label>
               <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
