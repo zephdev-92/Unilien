@@ -104,6 +104,7 @@ export default function PrivacyPage() {
             <Box as="ul" pl={5} listStyleType="disc">
               <Box as="li"><strong>OVH</strong> (hébergement VPS, France) — infrastructure</Box>
               <Box as="li"><strong>Resend</strong> (envoi des emails transactionnels) — données traitées : adresse email, contenu de la notification</Box>
+              <Box as="li"><strong>Google</strong> ou <strong>Microsoft</strong> (synchronisation d&apos;agenda, uniquement si vous l&apos;activez) — données copiées : horaire et type d&apos;intervention, prénom de l&apos;employeur ou de l&apos;auxiliaire. L&apos;autorisation Microsoft couvre tous vos agendas, mais seul l&apos;agenda « Unilien » est lu et modifié</Box>
             </Box>
           </Section>
 

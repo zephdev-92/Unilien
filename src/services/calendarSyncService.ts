@@ -8,8 +8,10 @@ interface CalendarConnectionRow {
   created_at: string
 }
 
+export type CalendarProvider = 'google' | 'outlook'
+
 export interface CalendarConnection {
-  provider: 'google'
+  provider: CalendarProvider
   lastSyncedAt: Date | null
   syncError: string | null
   createdAt: Date
@@ -25,25 +27,31 @@ export async function getCalendarConnection(): Promise<CalendarConnection | null
   const row = data as CalendarConnectionRow | null
   if (!row) return null
   return {
-    provider: row.provider as 'google',
+    provider: row.provider as CalendarProvider,
     lastSyncedAt: row.last_synced_at ? new Date(row.last_synced_at) : null,
     syncError: row.sync_error,
     createdAt: new Date(row.created_at),
   }
 }
 
-async function callCalendarFunction<T>(action: 'connect' | 'disconnect', fallback: string): Promise<T> {
-  const { data, error } = await supabase.functions.invoke('google-calendar', { body: { action } })
+async function callCalendarFunction<T>(
+  body: { action: 'connect'; provider: CalendarProvider } | { action: 'disconnect' },
+  fallback: string,
+): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('google-calendar', { body })
   if (error) throw new Error(await getEdgeFunctionError(error, fallback))
   return data as T
 }
 
-/** URL de l'écran de consentement Google (le callback revient sur /parametres#agenda). */
-export async function startGoogleCalendarConnection(): Promise<string> {
-  const { url } = await callCalendarFunction<{ url: string }>('connect', 'Impossible de contacter Google Agenda.')
+/** URL de l'écran de consentement Google ou Microsoft (le callback revient sur /parametres#agenda). */
+export async function startCalendarConnection(provider: CalendarProvider): Promise<string> {
+  const { url } = await callCalendarFunction<{ url: string }>(
+    { action: 'connect', provider },
+    'Impossible de contacter votre agenda.',
+  )
   return url
 }
 
-export async function disconnectGoogleCalendar(): Promise<void> {
-  await callCalendarFunction('disconnect', 'Erreur lors de la déconnexion de Google Agenda.')
+export async function disconnectCalendar(): Promise<void> {
+  await callCalendarFunction({ action: 'disconnect' }, 'Erreur lors de la déconnexion de votre agenda.')
 }

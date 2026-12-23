@@ -1,10 +1,11 @@
 // ============================================
 // Google Agenda : chiffrement du refresh token, OAuth, événements.
 // Utilisé par l'Edge Function `google-calendar` (connexion et synchro).
+// Chiffrement, state et lecture des interventions sont communs avec outlookCalendar.ts.
 // ============================================
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0'
 
-export const GOOGLE_SCOPE = 'https://www.googleapis.com/auth/calendar.app.created'
+const GOOGLE_SCOPE = 'https://www.googleapis.com/auth/calendar.app.created'
 const CAL_API = 'https://www.googleapis.com/calendar/v3'
 const TIME_ZONE = 'Europe/Paris'
 
@@ -15,7 +16,7 @@ const SHIFT_TYPE_LABELS: Record<string, string> = {
   guard_24h: 'Garde 24h',
 }
 
-function env(name: string): string {
+export function env(name: string): string {
   const v = Deno.env.get(name)
   if (!v) throw new Error(`Missing env ${name}`)
   return v
@@ -50,22 +51,22 @@ export async function decryptToken(stored: string): Promise<string> {
   return new TextDecoder().decode(plain)
 }
 
-/** State OAuth signé (anti-CSRF) : lie le callback à l'utilisateur, valable 10 min. */
-export async function signState(userId: string): Promise<string> {
-  const payload = b64url(enc.encode(JSON.stringify({ uid: userId, exp: Date.now() + 10 * 60_000 })))
+/** State OAuth signé (anti-CSRF) : lie le callback à l'utilisateur et au fournisseur, valable 10 min. */
+export async function signState(userId: string, provider: string): Promise<string> {
+  const payload = b64url(enc.encode(JSON.stringify({ uid: userId, provider, exp: Date.now() + 10 * 60_000 })))
   const sig = new Uint8Array(await crypto.subtle.sign('HMAC', await deriveKey('hmac'), enc.encode(payload)))
   return `${payload}.${b64url(sig)}`
 }
 
-export async function verifyState(state: string): Promise<string | null> {
+export async function verifyState(state: string): Promise<{ userId: string; provider: string } | null> {
   const [payload, sig] = state.split('.')
   if (!payload || !sig) return null
   const fromUrl = (s: string) => unb64(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4))
   try {
     const ok = await crypto.subtle.verify('HMAC', await deriveKey('hmac'), fromUrl(sig), enc.encode(payload))
     if (!ok) return null
-    const { uid, exp } = JSON.parse(new TextDecoder().decode(fromUrl(payload)))
-    return typeof uid === 'string' && exp > Date.now() ? uid : null
+    const { uid, provider, exp } = JSON.parse(new TextDecoder().decode(fromUrl(payload)))
+    return typeof uid === 'string' && exp > Date.now() ? { userId: uid, provider } : null
   } catch {
     return null
   }
@@ -92,6 +93,13 @@ export async function verifySyncSecret(received: string | null): Promise<boolean
 
 // ─── OAuth ─────────────────────────────────────────────────────────────────
 
+export interface OAuthTokens {
+  access_token: string
+  refresh_token?: string
+  scope?: string
+}
+
+/** Commune aux deux fournisseurs : le state signé dit lequel rappelle. */
 export function redirectUri(): string {
   return `${env('SUPABASE_PUBLIC_URL')}/functions/v1/google-calendar`
 }
@@ -110,7 +118,7 @@ export function authUrl(state: string): string {
   return `https://accounts.google.com/o/oauth2/v2/auth?${params}`
 }
 
-async function tokenRequest(body: Record<string, string>) {
+async function tokenRequest(body: Record<string, string>): Promise<OAuthTokens> {
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -122,15 +130,20 @@ async function tokenRequest(body: Record<string, string>) {
   })
   const json = await res.json()
   if (!res.ok) throw new Error(`Google token error: ${json.error ?? res.status}`)
-  return json as { access_token: string; refresh_token?: string; scope?: string }
+  return json
 }
 
 export function exchangeCode(code: string) {
   return tokenRequest({ code, grant_type: 'authorization_code', redirect_uri: redirectUri() })
 }
 
-export async function accessTokenFrom(refreshToken: string): Promise<string> {
-  return (await tokenRequest({ refresh_token: refreshToken, grant_type: 'refresh_token' })).access_token
+export function refreshTokens(refreshToken: string): Promise<OAuthTokens> {
+  return tokenRequest({ refresh_token: refreshToken, grant_type: 'refresh_token' })
+}
+
+/** L'utilisateur peut décocher le scope sur l'écran de consentement. */
+export function hasCalendarScope(scope: string | undefined): boolean {
+  return scope?.split(' ').includes(GOOGLE_SCOPE) ?? false
 }
 
 export async function revokeToken(token: string): Promise<void> {
@@ -182,7 +195,7 @@ function nextDay(date: string): string {
   return d.toISOString().slice(0, 10)
 }
 
-/** Contenu minimal (pas d'adresse, de notes ni de donnée de santé) : l'agenda est stocké chez Google. */
+/** Contenu minimal (pas d'adresse, de notes ni de donnée de santé) : l'agenda est stocké chez Google ou Microsoft. */
 export function shiftToEvent(shift: ShiftRow, siteUrl: string) {
   const start = shift.start_time.slice(0, 5)
   const end = shift.end_time.slice(0, 5)
@@ -200,8 +213,10 @@ export function shiftToEvent(shift: ShiftRow, siteUrl: string) {
   }
 }
 
+export type CalendarEvent = ReturnType<typeof shiftToEvent>
+
 /** Crée ou met à jour l'événement d'une intervention. */
-export async function upsertEvent(accessToken: string, calendarId: string, event: ReturnType<typeof shiftToEvent>): Promise<void> {
+export async function upsertEvent(accessToken: string, calendarId: string, event: CalendarEvent): Promise<void> {
   const base = `/calendars/${encodeURIComponent(calendarId)}/events`
   let res = await calFetch(accessToken, `${base}/${event.id}`, { method: 'PUT', body: JSON.stringify(event) })
   if (res.status === 404) {
